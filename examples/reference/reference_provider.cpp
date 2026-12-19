@@ -281,6 +281,7 @@ int main(int argc, char** argv) {
     if (args.size() == 1 && args[0] == "--config-schema") {
         cfg::EnvelopeOptions options;
         options.provider_name = kName;
+        options.extra_string_entries.emplace_back("provider_version", sdk::kVersion);
         cfg::write_config_schema_envelope(std::cout, config_schema(), options);
         return 0;
     }
