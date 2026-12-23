@@ -20,7 +20,7 @@ setup:
 # Configure only when the build tree has not been configured yet, so lint and
 # test work in a fresh clone (#51).
 _configured:
-    @test -f build/{{preset}}/CMakeCache.txt || just setup
+    @test -f build/{{preset}}/CMakeCache.txt || cmake --preset {{preset}}
 
 # Format C++ sources in place (clang-format 18).
 fmt:

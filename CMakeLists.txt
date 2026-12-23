@@ -202,7 +202,8 @@ set(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG AUTO CACHE STRING
 set_property(CACHE ANOLIS_PROVIDER_SDK_ENABLE_CONFIG PROPERTY STRINGS AUTO ON OFF)
 
 set(ANOLIS_PROVIDER_SDK_HAS_CONFIG OFF)
-if(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG STREQUAL "AUTO")
+string(TOUPPER "${ANOLIS_PROVIDER_SDK_ENABLE_CONFIG}" _anolis_sdk_config_mode)
+if(_anolis_sdk_config_mode STREQUAL "AUTO")
     find_package(yaml-cpp CONFIG QUIET)
     if(yaml-cpp_FOUND)
         set(ANOLIS_PROVIDER_SDK_HAS_CONFIG ON)
@@ -211,6 +212,7 @@ if(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG STREQUAL "AUTO")
                        "(set ANOLIS_PROVIDER_SDK_ENABLE_CONFIG=ON to require it)")
     endif()
 elseif(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG)
+    # ON (or any other true value) requires yaml-cpp.
     find_package(yaml-cpp CONFIG REQUIRED)
     set(ANOLIS_PROVIDER_SDK_HAS_CONFIG ON)
 endif()
