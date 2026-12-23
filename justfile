@@ -17,6 +17,11 @@ default:
 setup:
     cmake --preset {{preset}}
 
+# Configure only when the build tree has not been configured yet, so lint and
+# test work in a fresh clone (#51).
+_configured:
+    @test -f build/{{preset}}/CMakeCache.txt || just setup
+
 # Format C++ sources in place (clang-format 18).
 fmt:
     {{cpp_files}} | xargs clang-format -i
@@ -25,14 +30,14 @@ fmt:
 fmt-check:
     {{cpp_files}} | xargs clang-format --dry-run --Werror
 
-# Static analysis over the compile database (requires a configured build dir).
-lint:
+# Static analysis over the compile database.
+lint: _configured
     run-clang-tidy -p build/{{preset}} $({{cpp_files}})
 
 # CI-equivalent: formatting + lint.
 check: fmt-check lint
 
 # Build and run the test suite.
-test:
+test: _configured
     cmake --build --preset {{preset}} --parallel
     ctest --preset {{preset}} --output-on-failure

@@ -29,6 +29,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   which builds `anolis::provider_sdk_config` when yaml-cpp is found and skips
   it with a status message otherwise; `ON` still requires yaml-cpp and `OFF`
   still skips it. A build directory configured before keeps its `ON`.
+- `just check && just test` works in a fresh clone (#51). `lint` and `test`
+  now configure the build tree first when it has not been configured.
 
 ### Changed
 
