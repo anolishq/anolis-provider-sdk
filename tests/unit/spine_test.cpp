@@ -3,9 +3,11 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "anolis/provider_sdk/handlers.hpp"
@@ -103,6 +105,58 @@ TEST(SpineTest, HelloHandshakeSucceedsAndAdvertisesMetadata) {
     EXPECT_EQ(r.hello().provider_version(), "9.9.9");
     EXPECT_EQ(r.hello().metadata().at("transport"), "stdio+uint32_le");
     EXPECT_EQ(r.hello().metadata().at("supports_wait_ready"), "true");
+}
+
+namespace {
+
+// A runtime whose hello_extra is `extra`, and nothing else.
+class ExtraMetadataRuntime : public MockRuntime {
+public:
+    explicit ExtraMetadataRuntime(std::map<std::string, std::string> extra) : extra_(std::move(extra)) {}
+    sdk::ProviderMetadata metadata() const override {
+        sdk::ProviderMetadata m = MockRuntime::metadata();
+        m.hello_extra = extra_;
+        return m;
+    }
+
+private:
+    std::map<std::string, std::string> extra_;
+};
+
+adpp::HelloResponse hello_from(const sdk::ProviderRuntime& rt) {
+    adpp::Request req = hello_request();
+    adpp::Response resp;
+    sdk::handlers::handle_hello(req.hello(), resp, rt);
+    EXPECT_EQ(resp.status().code(), adpp::Status::CODE_OK);
+    return resp.hello();
+}
+
+}  // namespace
+
+// framed-stdio-v1 §3: the three required keys are there with no hello_extra.
+TEST(SpineTest, HelloAdvertisesEveryRequiredKeyWithAnEmptyHelloExtra) {
+    const ExtraMetadataRuntime rt({});
+    const auto md = hello_from(rt).metadata();
+    EXPECT_EQ(md.at("transport"), "stdio+uint32_le");
+    EXPECT_EQ(md.at("max_frame_bytes"), "1048576");
+    EXPECT_EQ(md.at("supports_wait_ready"), "true");
+}
+
+// The SDK implements the transport and the deadline check, so hello_extra
+// cannot advertise others.
+TEST(SpineTest, HelloExtraCannotOverrideTheKeysTheSdkImplements) {
+    const ExtraMetadataRuntime rt(
+        {{"transport", "tcp"}, {"max_frame_bytes", "65536"}, {"supports_deadlines", "false"}, {"custom", "x"}});
+    const auto md = hello_from(rt).metadata();
+    EXPECT_EQ(md.at("transport"), "stdio+uint32_le");
+    EXPECT_EQ(md.at("max_frame_bytes"), "1048576");
+    EXPECT_EQ(md.at("supports_deadlines"), "true");
+    EXPECT_EQ(md.at("custom"), "x");
+}
+
+TEST(SpineTest, HelloExtraCanStillSayItHasNoWaitReady) {
+    const ExtraMetadataRuntime rt({{"supports_wait_ready", "false"}});
+    EXPECT_EQ(hello_from(rt).metadata().at("supports_wait_ready"), "false");
 }
 
 TEST(SpineTest, NonHelloBeforeHelloIsRejectedByTheGate) {

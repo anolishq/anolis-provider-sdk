@@ -27,6 +27,9 @@ struct Resolved {
     std::int64_t int_value = 0;
     double float_value = 0.0;
     std::string string_value;  // engaged when kind == String
+    // Integer text outside int64, resolved as a float: never an integer, or
+    // text just below -2^63 would round to it (#51).
+    bool out_of_range_int_text = false;
 };
 
 bool is_core_null(std::string_view text) {
@@ -106,6 +109,7 @@ Resolved resolve_plain(const std::string& raw) {
         }
         // Out-of-int64-range integer text: fall through to float resolution
         // (the core schema has no bignum), then to string.
+        out.out_of_range_int_text = true;
     }
     if (std::regex_match(raw, int_hex_pattern())) {
         if (const auto v = parse_int(raw, 16, 2)) {
@@ -228,7 +232,7 @@ std::optional<std::int64_t> integer_of(const Resolved& resolved) {
     if (resolved.kind == ScalarKind::Int) {
         return resolved.int_value;
     }
-    if (resolved.kind == ScalarKind::Float) {
+    if (resolved.kind == ScalarKind::Float && !resolved.out_of_range_int_text) {
         const double v = resolved.float_value;
         if (std::isfinite(v) && v == std::floor(v) && v >= -9223372036854775808.0 && v < 9223372036854775808.0) {
             return static_cast<std::int64_t>(v);

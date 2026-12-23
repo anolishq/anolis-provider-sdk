@@ -756,6 +756,29 @@ TEST(DeviceHandlersTest, ProviderStateOverrideCannotUndegrade) {
     EXPECT_NE(provider.message(), "all good (should be ignored)");
 }
 
+namespace {
+// Startup-degraded (DeviceMock), and the provider says why at the same state.
+struct SameStateReasonMock : DeviceMock {
+    sdk::ProviderHealthExtra provider_health() const override {
+        sdk::ProviderHealthExtra e;
+        e.state = adpp::ProviderHealth::STATE_DEGRADED;
+        e.message = "host requirements unmet: i2c.bus_present: /dev/i2c-250 does not exist";
+        return e;
+    }
+};
+}  // namespace
+
+// An override at the state already computed says why; its message is kept.
+TEST(DeviceHandlersTest, ProviderOverrideAtTheSameStateGivesItsReason) {
+    SameStateReasonMock rt;
+    adpp::GetHealthRequest req;
+    adpp::Response resp;
+    sdk::handlers::handle_get_health(req, resp, rt);
+    const auto& provider = resp.get_health().provider();
+    EXPECT_EQ(provider.state(), adpp::ProviderHealth::STATE_DEGRADED);
+    EXPECT_EQ(provider.message(), "host requirements unmet: i2c.bus_present: /dev/i2c-250 does not exist");
+}
+
 TEST(DeviceHandlersTest, ProviderStateOverrideEscalatesToDegraded) {
     HealthyEscalateMock rt;
     adpp::GetHealthRequest req;

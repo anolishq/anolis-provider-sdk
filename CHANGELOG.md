@@ -6,6 +6,32 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Hello advertises `supports_wait_ready = "true"` without the provider adding
+  it to `hello_extra`, so a provider that leaves it out no longer fails the
+  framed-stdio profile and has its WaitReady skipped by the runtime (#51). An
+  entry in `hello_extra` still replaces it. `hello_extra` can no longer
+  override `transport`, `max_frame_bytes` or `supports_deadlines`, which the
+  SDK implements.
+- A `ProviderHealthExtra` at the state the SDK already computed now gives
+  `ProviderHealth.message` its message (#51). Only a worse state applied it, so
+  a provider that said why it was startup-degraded, as bread does for an unmet
+  host requirement, had its reason replaced by `startup degraded: N of N
+  devices failed to initialize`. A better state is still ignored with its
+  message.
+- A `type: integer` config field refuses integer text below `-2^63`, as it
+  refuses text at or above `2^63` (#51). Literals from `-2^63 - 1` down to
+  `-2^63 - 1024` passed `--check-config` and `as_int64` returned `INT64_MIN`
+  for them.
+- A consumer that links only `anolis::provider_sdk` configures without
+  yaml-cpp (#51). `ANOLIS_PROVIDER_SDK_ENABLE_CONFIG` now defaults to `AUTO`,
+  which builds `anolis::provider_sdk_config` when yaml-cpp is found and skips
+  it with a status message otherwise; `ON` still requires yaml-cpp and `OFF`
+  still skips it. A build directory configured before keeps its `ON`.
+- `just check && just test` works in a fresh clone (#51). `lint` and `test`
+  now configure the build tree first when it has not been configured.
+
 ### Changed
 
 - `docs/metrics.md`: the transport I/O counter contract no longer describes

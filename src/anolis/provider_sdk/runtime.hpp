@@ -26,10 +26,13 @@ namespace anolis::provider_sdk {
 
 // Provider identity advertised in the Hello handshake.
 struct ProviderMetadata {
-    std::string name;                                // e.g. "anolis-provider-sim"
-    std::string version;                             // provider version string
-    std::string protocol_version = "v1";             // the ADPP protocol version
-    std::map<std::string, std::string> hello_extra;  // extra Hello metadata keys (merged in)
+    std::string name;                     // e.g. "anolis-provider-sim"
+    std::string version;                  // provider version string
+    std::string protocol_version = "v1";  // the ADPP protocol version
+    // Extra Hello metadata keys. The SDK sets transport, max_frame_bytes and
+    // supports_deadlines itself, and they cannot be overridden here; it sets
+    // supports_wait_ready to "true", which an entry here replaces.
+    std::map<std::string, std::string> hello_extra;
 };
 
 // Startup/readiness snapshot projected into wait_ready/health responses.
@@ -75,7 +78,8 @@ struct DeviceHealthExtra {
 // The override is escalate-only by contract: a provider engages it to report a
 // state the startup report cannot (e.g. DEGRADED when its I/O executor is
 // stopped even with zero failed devices), and leaves it disengaged when healthy
-// so it never un-degrades a startup-degraded provider. All members default to
+// so it never un-degrades a startup-degraded provider. At the state already
+// computed, its message still applies, as the reason for that state. All members default to
 // "absent" so a non-overriding provider's wire output is unchanged.
 struct ProviderHealthExtra {
     std::map<std::string, std::string> metrics;

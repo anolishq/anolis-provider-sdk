@@ -12,6 +12,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <clocale>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -426,6 +427,23 @@ TEST(ConfigYamlTyping, ZeroFractionFloatIsIntegerEverywhere) {
     EXPECT_EQ(cfg::as_int64(yaml("v: 10000000000000000")["v"]), 10000000000000000LL);
     // Above int64: rejected (the documented deviation).
     EXPECT_EQ(cfg::as_int64(yaml("v: 1e300")["v"]), std::nullopt);
+}
+
+// Integer text outside int64 is refused on both sides; it used to round to
+// INT64_MIN below the range (#51).
+TEST(ConfigYamlTyping, IntegerTextOutsideInt64IsRefusedOnBothSides) {
+    cfg::Object root(cfg::Openness::Closed);
+    root.field(cfg::integer_field("v"));
+    const cfg::Schema schema(std::move(root));
+
+    EXPECT_EQ(cfg::as_int64(yaml("v: -9223372036854775808")["v"]), std::numeric_limits<std::int64_t>::min());
+    EXPECT_TRUE(run(schema, "v: -9223372036854775808").empty());
+    for (const char* text : {"v: -9223372036854775809", "v: -9223372036854776832", "v: 9223372036854775808"}) {
+        EXPECT_EQ(cfg::as_int64(yaml(text)["v"]), std::nullopt) << text;
+        EXPECT_TRUE(has_error(run(schema, text), "v", "must be an integer")) << text;
+    }
+    // Float syntax keeps JSON Schema integer semantics: this rounds to -2^63.
+    EXPECT_EQ(cfg::as_int64(yaml("v: -9.223372036854775807e18")["v"]), std::numeric_limits<std::int64_t>::min());
 }
 
 TEST(ConfigValidate, I2cAddressAcceptsZeroFractionFloat) {

@@ -17,7 +17,7 @@ target_link_libraries(provider_sdk_unit_tests PRIVATE
     GTest::gtest_main
 )
 
-if(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG)
+if(ANOLIS_PROVIDER_SDK_HAS_CONFIG)
     target_sources(provider_sdk_unit_tests PRIVATE
         config_schema_test.cpp
         config_validate_test.cpp

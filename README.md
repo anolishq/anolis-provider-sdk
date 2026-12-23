@@ -63,9 +63,12 @@ FetchContent_MakeAvailable(anolis_provider_sdk)
 target_link_libraries(my_provider PRIVATE anolis::provider_sdk)
 ```
 
-The provider supplies Protobuf, Threads and, unless
-`ANOLIS_PROVIDER_SDK_ENABLE_CONFIG` is off, yaml-cpp, through its own vcpkg
-manifest and baseline. See [docs/index.md](docs/index.md#using-it).
+The provider supplies Protobuf and Threads through its own vcpkg manifest and
+baseline. `anolis::provider_sdk_config`, the config-schema toolkit, also needs
+yaml-cpp. `ANOLIS_PROVIDER_SDK_ENABLE_CONFIG` decides whether it is built:
+`AUTO` (the default) builds it when yaml-cpp is found and skips it otherwise,
+`ON` requires yaml-cpp, `OFF` never builds it. See
+[docs/index.md](docs/index.md#using-it).
 
 ## Building locally
 
