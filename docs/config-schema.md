@@ -96,10 +96,9 @@ lookbehind).
 ## Boundary: what stays provider-side
 
 Conditionals (`when()`) see **sibling keys only**. A cross-scope rule — e.g.
-sim's "`devices[].physics_bindings` is only valid when the root
-`simulation.mode` is `sim`" — is not declarable; it remains a provider-side
-semantic check after `validate()` passes, and the emitted schema is honestly
-*looser* there. The same applies to dynamic defaults ("`label` defaults to
+"a key under `devices[]` is only valid when a root-level `mode` has a given
+value" — is not declarable; it remains a provider-side semantic check after
+`validate()` passes, and the emitted schema is honestly *looser* there. The same applies to dynamic defaults ("`label` defaults to
 the `id`") — declare those in `description` text.
 
 `deprecated_key()` is validator-side only: on a **Closed** object external
