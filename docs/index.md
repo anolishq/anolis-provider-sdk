@@ -43,6 +43,8 @@ prebuilt library. It also provides the ADPP protocol messages as the
 `anolis::adpp_proto` target.
 
 The provider's build supplies the SDK's dependencies: `find_package` must find
-Protobuf and Threads, and yaml-cpp too unless the config toolkit is turned off
-with `-DANOLIS_PROVIDER_SDK_ENABLE_CONFIG=OFF`. With vcpkg, list them in the
-provider's own manifest under its own baseline; the SDK does not bring one.
+Protobuf and Threads. The config toolkit, `anolis::provider_sdk_config`, also
+needs yaml-cpp; with `ANOLIS_PROVIDER_SDK_ENABLE_CONFIG` at its default `AUTO`
+it is built only when yaml-cpp is found (`ON` requires yaml-cpp, `OFF` never
+builds it). With vcpkg, list them in the provider's own manifest under its own
+baseline; the SDK does not bring one.

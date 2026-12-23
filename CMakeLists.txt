@@ -194,15 +194,31 @@ endif()
 # schema once; the SDK emits the `--config-schema` envelope (executable
 # profile v1 §2) and — in part 2 of the lift — validates a parsed config
 # against the same declaration. A distinct target (same pattern as the i2c
-# module) behind an option: part 2 adds a yaml-cpp dependency here, and the
-# option lets non-config consumers opt out of carrying it.
-option(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG "Build the config-schema toolkit module" ON)
+# module) behind an option: it needs yaml-cpp, which a consumer that links only
+# anolis::provider_sdk must not have to provide (#51). AUTO, the default, builds
+# it when yaml-cpp is found; ON requires yaml-cpp; OFF never builds it.
+set(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG AUTO CACHE STRING
+    "Build the config-schema toolkit module: AUTO (when yaml-cpp is found), ON (require yaml-cpp) or OFF")
+set_property(CACHE ANOLIS_PROVIDER_SDK_ENABLE_CONFIG PROPERTY STRINGS AUTO ON OFF)
 
-if(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG)
+set(ANOLIS_PROVIDER_SDK_HAS_CONFIG OFF)
+if(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG STREQUAL "AUTO")
+    find_package(yaml-cpp CONFIG QUIET)
+    if(yaml-cpp_FOUND)
+        set(ANOLIS_PROVIDER_SDK_HAS_CONFIG ON)
+    else()
+        message(STATUS "anolis-provider-sdk: yaml-cpp not found, so anolis::provider_sdk_config is not built "
+                       "(set ANOLIS_PROVIDER_SDK_ENABLE_CONFIG=ON to require it)")
+    endif()
+elseif(ANOLIS_PROVIDER_SDK_ENABLE_CONFIG)
+    find_package(yaml-cpp CONFIG REQUIRED)
+    set(ANOLIS_PROVIDER_SDK_HAS_CONFIG ON)
+endif()
+
+if(ANOLIS_PROVIDER_SDK_HAS_CONFIG)
     # The validator half consumes parsed YAML (`YAML::Node` is on the public
     # config_validate.hpp API), hence the PUBLIC yaml-cpp dependency — already
     # carried by every provider in the fleet.
-    find_package(yaml-cpp CONFIG REQUIRED)
     add_library(anolis_provider_sdk_config STATIC
         src/anolis/provider_sdk/config.cpp
         src/anolis/provider_sdk/config_validate.cpp
@@ -241,6 +257,6 @@ endif()
 
 # The reference provider, built with the SDK's own tests (never for a consumer):
 # CI runs the conformance harness against it.
-if(ANOLIS_PROVIDER_SDK_BUILD_TESTS AND ANOLIS_PROVIDER_SDK_ENABLE_CONFIG)
+if(ANOLIS_PROVIDER_SDK_BUILD_TESTS AND ANOLIS_PROVIDER_SDK_HAS_CONFIG)
     add_subdirectory(examples/reference)
 endif()

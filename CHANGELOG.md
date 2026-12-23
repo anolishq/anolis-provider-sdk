@@ -24,6 +24,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   refuses text at or above `2^63` (#51). Literals from `-2^63 - 1` down to
   `-2^63 - 1024` passed `--check-config` and `as_int64` returned `INT64_MIN`
   for them.
+- A consumer that links only `anolis::provider_sdk` configures without
+  yaml-cpp (#51). `ANOLIS_PROVIDER_SDK_ENABLE_CONFIG` now defaults to `AUTO`,
+  which builds `anolis::provider_sdk_config` when yaml-cpp is found and skips
+  it with a status message otherwise; `ON` still requires yaml-cpp and `OFF`
+  still skips it. A build directory configured before keeps its `ON`.
 
 ### Changed
 
