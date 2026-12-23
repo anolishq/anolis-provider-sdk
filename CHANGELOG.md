@@ -14,6 +14,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   entry in `hello_extra` still replaces it. `hello_extra` can no longer
   override `transport`, `max_frame_bytes` or `supports_deadlines`, which the
   SDK implements.
+- A `ProviderHealthExtra` at the state the SDK already computed now gives
+  `ProviderHealth.message` its message (#51). Only a worse state applied it, so
+  a provider that said why it was startup-degraded, as bread does for an unmet
+  host requirement, had its reason replaced by `startup degraded: N of N
+  devices failed to initialize`. A better state is still ignored with its
+  message.
 
 ### Changed
 

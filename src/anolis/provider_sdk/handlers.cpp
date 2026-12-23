@@ -96,9 +96,11 @@ adpp::ProviderHealth make_provider_health(const ReadinessReport& report, const P
     // DEGRADED the startup report can't but can never un-degrade a
     // startup-degraded provider. STATE_UNSPECIFIED (proto3 zero) is ignored. The
     // message rides the state override so an ignored escalation cannot leave a
-    // contradictory message (DEGRADED state + "all ok"); a message with no state
-    // override is a plain annotation and applies.
-    if (extra.state && *extra.state != adpp::ProviderHealth::STATE_UNSPECIFIED && *extra.state > health.state()) {
+    // contradictory message (DEGRADED state + "all ok"). An override at the
+    // state already computed is consistent with it and says why, so its message
+    // applies (#51). A message with no state override is a plain annotation and
+    // applies.
+    if (extra.state && *extra.state != adpp::ProviderHealth::STATE_UNSPECIFIED && *extra.state >= health.state()) {
         health.set_state(*extra.state);
         if (extra.message) {
             health.set_message(*extra.message);

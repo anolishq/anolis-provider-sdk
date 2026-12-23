@@ -220,6 +220,7 @@ override of `ProviderHealth.state`: a provider engages them to report a state
 the startup report cannot (e.g. `STATE_DEGRADED` when its I/O executor is
 stopped with zero failed devices) and leaves them disengaged when healthy, so
 the override never un-degrades a startup-degraded provider.
-The accompanying `message` applies only when the escalation is accepted; a
-`message` engaged without a `state` always replaces `ProviderHealth.message`,
-including on a startup-degraded provider.
+The accompanying `message` applies when the override's state is equal to or
+worse than the computed state, so a provider can say why it is degraded; with a
+better state both are ignored. A `message` engaged without a `state` always
+replaces `ProviderHealth.message`, including on a startup-degraded provider.

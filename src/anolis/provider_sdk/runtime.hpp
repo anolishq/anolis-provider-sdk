@@ -78,7 +78,8 @@ struct DeviceHealthExtra {
 // The override is escalate-only by contract: a provider engages it to report a
 // state the startup report cannot (e.g. DEGRADED when its I/O executor is
 // stopped even with zero failed devices), and leaves it disengaged when healthy
-// so it never un-degrades a startup-degraded provider. All members default to
+// so it never un-degrades a startup-degraded provider. At the state already
+// computed, its message still applies, as the reason for that state. All members default to
 // "absent" so a non-overriding provider's wire output is unchanged.
 struct ProviderHealthExtra {
     std::map<std::string, std::string> metrics;
