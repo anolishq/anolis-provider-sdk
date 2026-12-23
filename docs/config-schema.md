@@ -55,11 +55,11 @@ JSON Schema is honest about what `--check-config` accepts:
 
 Known deviations from a pure JSON Schema validator (deliberate):
 
-- integers at or above `2^63`, and below `-2^63 - 1024`, are rejected by
-  `--check-config` even though the emitted `type: integer` has no such cap — no
-  provider config value can exceed int64; literals from `-2^63 - 1` down to
-  `-2^63 - 1024` round to `-2^63` and are accepted (and extracted) as
-  `INT64_MIN`;
+- integer text outside int64 (at or above `2^63`, or below `-2^63`) is
+  rejected by `--check-config` even though the emitted `type: integer` has no
+  such cap — no provider config value can exceed int64. A float literal with a
+  zero fraction that rounds into range (`-9.223372036854775807e18`) is still
+  an integer, as JSON Schema `integer` semantics say;
 - a **duplicated map key** is rejected outright: YAML parsers disagree
   (yaml-cpp serves the first occurrence, PyYAML the last, js-yaml throws), so
   validating either occurrence would bless an ambiguous document;

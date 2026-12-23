@@ -20,6 +20,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   host requirement, had its reason replaced by `startup degraded: N of N
   devices failed to initialize`. A better state is still ignored with its
   message.
+- A `type: integer` config field refuses integer text below `-2^63`, as it
+  refuses text at or above `2^63` (#51). Literals from `-2^63 - 1` down to
+  `-2^63 - 1024` passed `--check-config` and `as_int64` returned `INT64_MIN`
+  for them.
 
 ### Changed
 
