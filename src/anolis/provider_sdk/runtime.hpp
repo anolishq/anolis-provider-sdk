@@ -26,10 +26,13 @@ namespace anolis::provider_sdk {
 
 // Provider identity advertised in the Hello handshake.
 struct ProviderMetadata {
-    std::string name;                                // e.g. "anolis-provider-sim"
-    std::string version;                             // provider version string
-    std::string protocol_version = "v1";             // the ADPP protocol version
-    std::map<std::string, std::string> hello_extra;  // extra Hello metadata keys (merged in)
+    std::string name;                     // e.g. "anolis-provider-sim"
+    std::string version;                  // provider version string
+    std::string protocol_version = "v1";  // the ADPP protocol version
+    // Extra Hello metadata keys. The SDK sets transport, max_frame_bytes and
+    // supports_deadlines itself, and they cannot be overridden here; it sets
+    // supports_wait_ready to "true", which an entry here replaces.
+    std::map<std::string, std::string> hello_extra;
 };
 
 // Startup/readiness snapshot projected into wait_ready/health responses.

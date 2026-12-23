@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Hello advertises `supports_wait_ready = "true"` without the provider adding
+  it to `hello_extra`, so a provider that leaves it out no longer fails the
+  framed-stdio profile and has its WaitReady skipped by the runtime (#51). An
+  entry in `hello_extra` still replaces it. `hello_extra` can no longer
+  override `transport`, `max_frame_bytes` or `supports_deadlines`, which the
+  SDK implements.
+
 ### Changed
 
 - `docs/metrics.md`: the transport I/O counter contract no longer describes

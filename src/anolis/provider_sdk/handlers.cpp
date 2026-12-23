@@ -185,12 +185,15 @@ void handle_hello(const adpp::HelloRequest& request, adpp::Response& response, c
     hello->set_provider_version(meta.version);
 
     auto& md = *hello->mutable_metadata();
-    md["transport"] = "stdio+uint32_le";
-    md["max_frame_bytes"] = std::to_string(transport::kMaxFrameBytes);
-    md["supports_deadlines"] = "true";  // §8.4, enforced in handle_call
+    // run_loop always serves WaitReady; a provider may still say otherwise.
+    md["supports_wait_ready"] = "true";
     for (const auto& [key, value] : meta.hello_extra) {
         md[key] = value;
     }
+    // Written last: the SDK implements these, so hello_extra cannot claim others.
+    md["transport"] = "stdio+uint32_le";
+    md["max_frame_bytes"] = std::to_string(transport::kMaxFrameBytes);
+    md["supports_deadlines"] = "true";  // §8.4, enforced in handle_call
 
     set_status_ok(response);
 }
