@@ -30,6 +30,30 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   lists `capabilities = ["will"]` and a `[deadline_probe]`; CI runs the
   anolis-protocol 1.11.0 harness, will tests included.
 
+### Changed
+
+- `run_loop` reads requests on its caller's thread and runs them in arrival
+  order on one device executor thread, which calls every `ProviderRuntime`
+  method and the `initialize` and `on_wait_ready` hooks; `on_shutdown` runs on
+  the caller's thread after the executor finishes. With capability will the
+  reading thread answers SetWill and Heartbeat and a timer thread times
+  silence, so a handler blocked on a device delays neither. At EOF or on an
+  exit code the loop finishes the requests it has read before returning, so
+  the exit codes and the responses written are unchanged. A failed write is
+  now seen after the frame being read or at EOF rather than at once. An
+  exception from a `ProviderRuntime` method or the `initialize` or
+  `on_wait_ready` hook is logged and calls `std::terminate`, so the process
+  still ends at once and `on_shutdown` does not run; it is no longer thrown
+  from `run_loop`. `run_loop` unties its input stream (`std::cin` is tied to
+  `std::cout`) while it runs and restores the tie on return.
+- anolis-protocol build pin 1.10.0 -> 1.11.0 (#103). The schema adds
+  `will.proto` and the `set_will = 17` and `heartbeat = 18` members of the
+  `Request` and `Response` oneofs (capability `will`, semantics §13); the
+  `protocol.pb.h` shim now includes `will.pb.h`. The other `.proto` change is
+  a comment in `call.proto`.
+
+## [0.8.0] — 2026-12-26
+
 ### Fixed
 
 - Hello advertises `supports_wait_ready = "true"` without the provider adding
@@ -58,26 +82,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `run_loop` reads requests on its caller's thread and runs them in arrival
-  order on one device executor thread, which calls every `ProviderRuntime`
-  method and the `initialize` and `on_wait_ready` hooks; `on_shutdown` runs on
-  the caller's thread after the executor finishes. With capability will the
-  reading thread answers SetWill and Heartbeat and a timer thread times
-  silence, so a handler blocked on a device delays neither. At EOF or on an
-  exit code the loop finishes the requests it has read before returning, so
-  the exit codes and the responses written are unchanged. A failed write is
-  now seen after the frame being read or at EOF rather than at once. An
-  exception from a `ProviderRuntime` method or the `initialize` or
-  `on_wait_ready` hook is logged and calls `std::terminate`, so the process
-  still ends at once and `on_shutdown` does not run; it is no longer thrown
-  from `run_loop`. `run_loop` unties its input stream (`std::cin` is tied to
-  `std::cout`) while it runs and restores the tie on return.
-
-- anolis-protocol build pin 1.10.0 -> 1.11.0 (#103). The schema adds
-  `will.proto` and the `set_will = 17` and `heartbeat = 18` members of the
-  `Request` and `Response` oneofs (capability `will`, semantics §13); the
-  `protocol.pb.h` shim now includes `will.pb.h`. The other `.proto` change is
-  a comment in `call.proto`.
 - `docs/metrics.md`: the transport I/O counter contract no longer describes
   particular providers. Each provider documents its own failure classes and
   counting unit in its repository. The removed bread example was wrong: bread
@@ -435,7 +439,8 @@ not a placeholder API.
   triplets, `tsan.supp` / `valgrind.supp`, Renovate, `AGENTS.md`.
 - A proto smoke test proving the re-export links and round-trips a message.
 
-[Unreleased]: https://github.com/anolishq/anolis-provider-sdk/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/anolishq/anolis-provider-sdk/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/anolishq/anolis-provider-sdk/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/anolishq/anolis-provider-sdk/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/anolishq/anolis-provider-sdk/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/anolishq/anolis-provider-sdk/compare/v0.4.0...v0.5.0
