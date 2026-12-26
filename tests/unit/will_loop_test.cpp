@@ -4,11 +4,13 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <map>
 #include <mutex>
 #include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <streambuf>
 #include <string>
 #include <thread>
@@ -229,11 +231,11 @@ public:
     void send(const adpp::Request& req) { input_.write(frame_of(req)); }
 
     // Sends `req` and waits for its response.
-    adpp::Response exchange(const adpp::Request& req, milliseconds timeout = milliseconds{2000}) {
+    adpp::Response exchange(const adpp::Request& req, milliseconds timeout = milliseconds{10'000}) {
         send(req);
         return wait_response(req.request_id(), timeout);
     }
-    adpp::Response wait_response(uint64_t id, milliseconds timeout = milliseconds{2000}) {
+    adpp::Response wait_response(uint64_t id, milliseconds timeout = milliseconds{10'000}) {
         const auto text =
             output.wait_until([id](const std::string& t) { return find_response(t, id).has_value(); }, timeout);
         EXPECT_TRUE(text.has_value()) << "no response to request " << id;
@@ -427,10 +429,12 @@ TEST(WillLoop, SilenceIsDetectedInRealTime) {
     LoopHarness h(clock);
     h.start();
     ASSERT_EQ(h.exchange(hello()).status().code(), adpp::Status::CODE_OK);
-    observe(h, 2, 100);
+    // A 1 s timeout: the heartbeat right after the SetWill has that long to
+    // be answered, ample on a loaded runner.
+    observe(h, 2, 1000);
     EXPECT_FALSE(beat(h).has_report());
 
-    EXPECT_TRUE(h.wait_for_loss_log(1, milliseconds{2000})) << h.log.text();
+    EXPECT_TRUE(h.wait_for_loss_log(1, milliseconds{10'000})) << h.log.text();
     const adpp::HeartbeatResponse hb = beat(h);
     ASSERT_TRUE(hb.has_report());
     EXPECT_EQ(hb.report().episode(), 1u);
@@ -443,16 +447,15 @@ TEST(WillLoop, SilenceIsDetectedInRealTime) {
 }
 
 // Other requests do not count as heartbeats (§13.3).
-TEST(WillLoop, OtherRequestsDoNotCountInRealTime) {
-    const sdk::SystemClock clock;
+TEST(WillLoop, OtherRequestsDoNotCount) {
+    sdk::ManualClock clock;
     LoopHarness h(clock);
     h.start();
     ASSERT_EQ(h.exchange(hello()).status().code(), adpp::Status::CODE_OK);
-    observe(h, 1, 150);
-    const auto end = std::chrono::steady_clock::now() + milliseconds{450};
-    while (std::chrono::steady_clock::now() < end) {
+    observe(h, 1, 1000);
+    for (int i = 0; i < 4; ++i) {
+        clock.advance(milliseconds{300});
         EXPECT_EQ(h.exchange(get_health()).status().code(), adpp::Status::CODE_OK);
-        std::this_thread::sleep_for(milliseconds{20});
     }
     const adpp::HeartbeatResponse hb = beat(h);
     ASSERT_TRUE(hb.has_report());
@@ -476,7 +479,7 @@ TEST(WillLoop, SilenceIsDetectedWithAManualClock) {
     clock.advance(milliseconds{999});
     EXPECT_FALSE(h.wait_for_loss_log(1, milliseconds{50}));
     clock.advance(milliseconds{1});
-    EXPECT_TRUE(h.wait_for_loss_log(1, milliseconds{2000})) << h.log.text();
+    EXPECT_TRUE(h.wait_for_loss_log(1, milliseconds{10'000})) << h.log.text();
 
     const adpp::HeartbeatResponse hb = beat(h);
     ASSERT_TRUE(hb.has_report());
@@ -488,7 +491,7 @@ TEST(WillLoop, SilenceIsDetectedWithAManualClock) {
 
     // The heartbeat restarted the timer: a second silence is episode 2.
     clock.advance(milliseconds{1000});
-    EXPECT_TRUE(h.wait_for_loss_log(2, milliseconds{2000})) << h.log.text();
+    EXPECT_TRUE(h.wait_for_loss_log(2, milliseconds{10'000})) << h.log.text();
     EXPECT_EQ(beat(h).report().episode(), 2u);
     EXPECT_EQ(h.stop(), 0);
 }
@@ -533,22 +536,23 @@ TEST(WillLoop, RepeatAndNewGenerationTimerRules) {
 // A handler blocked on a device neither stops the timer nor delays a
 // heartbeat's reply. Its own response comes when the device returns.
 TEST(WillLoop, AHandlerBlockedOnADeviceDoesNotStopTheTimer) {
-    const sdk::SystemClock clock;
+    sdk::ManualClock clock;
     LoopHarness h(clock);
     h.start();
     ASSERT_EQ(h.exchange(hello()).status().code(), adpp::Status::CODE_OK);
-    observe(h, 3, 200);
+    observe(h, 3, 1000);
 
     const adpp::Request blocked = call();
     h.send(blocked);
-    ASSERT_TRUE(h.runtime.wait_in_call(milliseconds{2000}));
+    ASSERT_TRUE(h.runtime.wait_in_call(milliseconds{10'000}));
 
-    const auto sent = std::chrono::steady_clock::now();
+    // Answered while the call is still blocked: it did not wait for the device.
     EXPECT_FALSE(beat(h).has_report());
-    EXPECT_LT(std::chrono::steady_clock::now() - sent, milliseconds{150}) << "the heartbeat waited for the device";
+    EXPECT_FALSE(h.has_response(blocked.request_id()));
 
     // Silent while the call is still blocked: the timer still fires.
-    EXPECT_TRUE(h.wait_for_loss_log(1, milliseconds{2000})) << h.log.text();
+    clock.advance(milliseconds{1000});
+    EXPECT_TRUE(h.wait_for_loss_log(1, milliseconds{10'000})) << h.log.text();
     EXPECT_FALSE(h.has_response(blocked.request_id()));
     const adpp::HeartbeatResponse hb = beat(h);
     ASSERT_TRUE(hb.has_report());
@@ -589,7 +593,7 @@ TEST(WillLoop, EofWaitsForTheExecutorThenExitsZero) {
     ASSERT_EQ(h.exchange(hello()).status().code(), adpp::Status::CODE_OK);
     const adpp::Request blocked = call();
     h.send(blocked);
-    ASSERT_TRUE(h.runtime.wait_in_call(milliseconds{2000}));
+    ASSERT_TRUE(h.runtime.wait_in_call(milliseconds{10'000}));
 
     std::thread releaser([&h] {
         std::this_thread::sleep_for(milliseconds{50});
@@ -599,4 +603,58 @@ TEST(WillLoop, EofWaitsForTheExecutorThenExitsZero) {
     releaser.join();
     EXPECT_TRUE(h.has_response(blocked.request_id()));
     EXPECT_TRUE(shutdown.load());
+}
+
+namespace {
+
+// A provider whose device call throws.
+class ThrowingRuntime : public WillRuntime {
+public:
+    sdk::AdapterCallResult call(const std::string&, uint32_t, const sdk::ValueMap&) override {
+        throw std::runtime_error("device fault");
+    }
+};
+
+// run_loop over a pipe that never closes: the loop could only return at EOF,
+// and the reading thread would go on answering heartbeats.
+void serve_until_killed(sdk::ProviderRuntime& rt, const sdk::LifecycleHooks& hooks,
+                        const std::vector<adpp::Request>& requests) {
+    InputPipe pipe;
+    for (const auto& r : requests) {
+        pipe.write(frame_of(r));
+    }
+    std::istream in(&pipe);
+    std::ostringstream out;
+    sdk::run_loop(in, out, rt, hooks);
+}
+
+}  // namespace
+
+// An exception from a handler ends the process at once, as it did when it
+// escaped the single-threaded loop: not after the peer closes stdin, and not
+// while the reading thread answers heartbeats. on_shutdown does not run; if it
+// did, the child would exit 0, which is no death.
+TEST(WillLoopDeathTest, AThrowingHandlerTerminatesTheProcess) {
+    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    EXPECT_DEATH(
+        {
+            ThrowingRuntime rt;
+            sdk::LifecycleHooks hooks;
+            hooks.on_shutdown = [] { std::_Exit(0); };
+            serve_until_killed(rt, hooks, {hello(), set_will(1, 60'000), call(), heartbeat(), heartbeat()});
+        },
+        "threw, terminating: device fault");
+}
+
+TEST(WillLoopDeathTest, AThrowingHookTerminatesTheProcess) {
+    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    EXPECT_DEATH(
+        {
+            WillRuntime rt;
+            sdk::LifecycleHooks hooks;
+            hooks.initialize = [](milliseconds) { throw std::runtime_error("bus probe failed"); };
+            hooks.on_shutdown = [] { std::_Exit(0); };
+            serve_until_killed(rt, hooks, {hello(), get_health(), heartbeat()});
+        },
+        "threw, terminating: bus probe failed");
 }

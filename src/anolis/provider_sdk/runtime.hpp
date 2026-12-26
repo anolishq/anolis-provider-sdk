@@ -183,8 +183,12 @@ struct LifecycleHooks {
 // responses keep their arrival order, and a SetWill or Heartbeat reply may
 // overtake them (semantics §4). On EOF or an exit code the loop stops reading,
 // lets the executor finish the requests it has, and then returns. A failed
-// write or an exception from a handler is seen after the frame being read, or
-// at EOF; the exception is rethrown from run_loop.
+// write is seen after the frame being read, or at EOF. An exception from a
+// ProviderRuntime method or the initialize or on_wait_ready hook is logged and
+// ends the process with std::terminate, as an exception escaping the loop did
+// in a provider that does not catch it; on_shutdown does not run. The input
+// stream is untied for the loop (std::cin is tied to std::cout), so the
+// reading thread never flushes the output; the tie is restored on return.
 int run_loop(std::istream& input, std::ostream& output, ProviderRuntime& runtime, const LifecycleHooks& hooks = {});
 int run_loop(std::istream& input, std::ostream& output, ProviderRuntime& runtime, const LifecycleHooks& hooks,
              const Clock& clock);

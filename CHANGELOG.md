@@ -65,9 +65,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reading thread answers SetWill and Heartbeat and a timer thread times
   silence, so a handler blocked on a device delays neither. At EOF or on an
   exit code the loop finishes the requests it has read before returning, so
-  the exit codes and the responses written are unchanged. A failed write, or
-  an exception from a handler, is now seen after the frame being read or at
-  EOF rather than at once; the exception is still rethrown from `run_loop`.
+  the exit codes and the responses written are unchanged. A failed write is
+  now seen after the frame being read or at EOF rather than at once. An
+  exception from a `ProviderRuntime` method or the `initialize` or
+  `on_wait_ready` hook is logged and calls `std::terminate`, so the process
+  still ends at once and `on_shutdown` does not run; it is no longer thrown
+  from `run_loop`. `run_loop` unties its input stream (`std::cin` is tied to
+  `std::cout`) while it runs and restores the tie on return.
 
 - anolis-protocol build pin 1.10.0 -> 1.11.0 (#103). The schema adds
   `will.proto` and the `set_will = 17` and `heartbeat = 18` members of the

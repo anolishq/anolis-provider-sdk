@@ -166,7 +166,10 @@ they ran on the loop's single thread before; `on_shutdown` runs on the calling
 thread after the executor has finished. With capability will, the reading thread
 answers SetWill and Heartbeat itself and a timer thread times the silence, so
 a `call` blocked on a device delays neither. At EOF, or on an exit code, the
-loop finishes the requests it has read before it returns. The overload that
+loop finishes the requests it has read before it returns. An exception thrown
+from a `ProviderRuntime` method or the `initialize` or `on_wait_ready` hook is
+logged and ends the process with `std::terminate`; `on_shutdown` does not run,
+and `run_loop` does not return. The overload that
 takes a `Clock` lets a test drive the silence timer with `ManualClock`
 (`clock.hpp`).
 

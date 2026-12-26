@@ -36,6 +36,19 @@ private:
     const LifecycleHooks& hooks_;
 };
 
+// Unties a stream for its lifetime and restores the tie after.
+class TieGuard {
+public:
+    explicit TieGuard(std::istream& input) : input_(input), tied_(input.tie(nullptr)) {}
+    TieGuard(const TieGuard&) = delete;
+    TieGuard& operator=(const TieGuard&) = delete;
+    ~TieGuard() { input_.tie(tied_); }
+
+private:
+    std::istream& input_;
+    std::ostream* tied_;
+};
+
 // The first request's budget for LifecycleHooks::initialize: WaitReady's hint,
 // or 0 (no hint) for any other request.
 std::chrono::milliseconds initialize_budget(const adpp::Request& request) {
@@ -85,7 +98,7 @@ public:
 
 private:
     void finish();
-    bool failed() const { return write_failed_.load() || executor_failed_.load(); }
+    bool failed() const { return write_failed_.load(); }
     void mark_failed(std::atomic<bool>& flag);
 
     // Reading thread.
@@ -109,14 +122,12 @@ private:
 
     std::mutex write_mutex_;
     std::atomic<bool> write_failed_{false};
-    std::atomic<bool> executor_failed_{false};
 
     // The executor's queue.
     std::mutex queue_mutex_;
     std::condition_variable queue_cv_;
     std::deque<adpp::Request> queue_;
     bool queue_closed_ = false;
-    std::exception_ptr executor_error_;
 
     // Shared by the three threads: the Hello gate as the reading thread sees
     // it, the controller-loss session, the frame in hand and the stop flag.
@@ -176,9 +187,6 @@ int Loop::serve(std::istream& input) {
     }
 
     finish();
-    if (executor_error_) {
-        std::rethrow_exception(executor_error_);
-    }
     return write_failed_.load() ? 5 : code;
 }
 
@@ -243,6 +251,10 @@ bool Loop::answer_will(const adpp::Request& request, const Instant& arrived) {
     return true;
 }
 
+// The queue is not bounded, so the reading thread never stops reading: a
+// bound would leave a heartbeat unread behind a handler blocked on a device.
+// The runtime sends one request at a time to a provider today, so the queue
+// holds at most that request and the heartbeats behind it.
 void Loop::enqueue(adpp::Request request) {
     if (request.has_hello()) {
         const std::lock_guard<std::mutex> lock(state_mutex_);
@@ -278,15 +290,20 @@ void Loop::run_executor() {
         if (write_failed_.load()) {
             continue;  // nothing more is answered after a failed write
         }
+        // An exception from a handler or hook ends the process at once, as it
+        // did when it escaped the single-threaded loop: neither the reading
+        // thread nor the timer may go on answering for a dead executor.
+        // on_shutdown does not run.
         try {
             execute(request);
+        } catch (const std::exception& e) {
+            ANOLIS_PROVIDER_LOG_ERROR("run_loop",
+                                      "request " << request.request_id() << " threw, terminating: " << e.what());
+            std::terminate();
         } catch (...) {
-            {
-                const std::lock_guard<std::mutex> lock(queue_mutex_);
-                executor_error_ = std::current_exception();
-            }
-            mark_failed(executor_failed_);
-            return;
+            ANOLIS_PROVIDER_LOG_ERROR("run_loop",
+                                      "request " << request.request_id() << " threw a non-std exception, terminating");
+            std::terminate();
         }
     }
 }
@@ -399,6 +416,11 @@ int run_loop(std::istream& input, std::ostream& output, ProviderRuntime& runtime
 int run_loop(std::istream& input, std::ostream& output, ProviderRuntime& runtime, const LifecycleHooks& hooks,
              const Clock& clock) {
     const ShutdownGuard shutdown_guard(hooks);
+    // std::cin is tied to std::cout, so every read would flush the output
+    // stream from the reading thread while the executor writes to it. Untie
+    // the input for the loop; writes are flushed by write_frame under the
+    // write lock.
+    const TieGuard tie_guard(input);
     Loop loop(output, runtime, hooks, clock);
     return loop.serve(input);
 }

@@ -74,6 +74,8 @@ adpp::Status set_will(Session& session, const adpp::SetWillRequest& request, con
     if (request.calls_size() > 0) {
         return refused("an observe SetWill carries no calls");
     }
+    // Unreachable in stage 1: only OBSERVE gets here, and a session is never
+    // above it. Stage 2 needs it, once a session can be in ENFORCE.
     if (regime < session.regime) {
         return refused("SetWill regime " + adpp::Regime_Name(regime) + " is below the session's " +
                        adpp::Regime_Name(session.regime));

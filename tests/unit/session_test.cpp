@@ -12,18 +12,19 @@
 #include "protocol.pb.h"
 
 // The session reducer (capability will, semantics §13), stage 1: the observe
-// regime. Cases are derived from the controller-loss model's observe
-// configuration (anolis tools/controller-loss, MC_observe.cfg): each test names
-// the model actions it follows and the invariants it checks. In that
-// configuration a session is raised to observe by ObserveArm, a SetWill that
-// would lower the regime is refused (ReloadObserve with RegimeOnlyRises), the
-// model's Silence and Heartbeat actions are not enabled in state Legacy (an
+// regime. Where the controller-loss model (anolis tools/controller-loss,
+// MC_observe.cfg) covers a case, the test names the model action it follows
+// and the invariant it checks: a session is raised to observe by ObserveArm,
+// the model's Silence and Heartbeat actions are not enabled in state Legacy (an
 // observe loss changes no state), and EofWithoutRelease takes its Legacy
 // branch: the session leaves through the provider's own exit stop and runs no
 // will call (LegacyKeepsExitStop). Invariants under test: TypeOK,
 // NoOrdinaryInEpisode (authority is never revoked: the state stays Legacy),
 // NoWillInStop and AtMostOnce (no will call ever runs), LegacyKeepsExitStop,
-// and the regime rule RegimeOnlyRises.
+// and the regime rule RegimeOnlyRises. The model has no generations and does
+// not time observe-regime silence, and its ReloadObserve needs the enforce
+// regime, which stage 1 cannot reach: the SetWill refusals, generations, the
+// timer and the episode reports come from §13.2-§13.4, not from the model.
 
 namespace sdk = anolis::provider_sdk;
 namespace session = anolis::provider_sdk::session;
@@ -237,9 +238,9 @@ adpp::SetWillRequest unknown_regime() {
 
 }  // namespace
 
-// §13.2 refusals, and ReloadObserve with RegimeOnlyRises (refused, UNCHANGED
-// sessVars): CODE_INVALID_ARGUMENT, and the session keeps its regime, its
-// generation and its timer.
+// §13.2 refusals: CODE_INVALID_ARGUMENT, and the session keeps its regime, its
+// generation and its timer. A regime below the session's can only be LEGACY or
+// UNSPECIFIED in stage 1, which the not-sent rule refuses first.
 TEST_P(SessionRefusal, IsInvalidArgumentAndChangesNothing) {
     const Refusal& p = GetParam();
     session::Session s;
@@ -262,7 +263,7 @@ INSTANTIATE_TEST_SUITE_P(
                       Refusal{"ObserveWithCallsFromLegacy", false, with_call(observe(1, 1000))},
                       Refusal{"UnknownRegimeFromLegacy", false, unknown_regime()},
                       Refusal{"UnspecifiedFromObserve", true, will(6, adpp::REGIME_UNSPECIFIED, 60'000)},
-                      Refusal{"LowerRegimeFromObserve", true, will(6, adpp::REGIME_LEGACY, 60'000)},
+                      Refusal{"LegacyFromObserve", true, will(6, adpp::REGIME_LEGACY, 60'000)},
                       Refusal{"EnforceFromObserve", true, will(6, adpp::REGIME_ENFORCE, 60'000)},
                       Refusal{"EnforceSameGenerationFromObserve", true, will(5, adpp::REGIME_ENFORCE, 60'000)},
                       Refusal{"ObserveWithCallsFromObserve", true, with_call(observe(6, 60'000))},
@@ -296,12 +297,12 @@ TEST(SessionReducer, EndOfInputRunsNothingInLegacyOrObserve) {
     EXPECT_TRUE(session::end_of_input(s).empty());
 }
 
-// A random walk over every stage-1 event, checking after each step: TypeOK;
-// NoOrdinaryInEpisode (the state never leaves Legacy, so authority is never
-// revoked); RegimeOnlyRises; the generation never falls; episodes count up by
-// one per loss; each episode is reported at most once and only after its loss;
-// and NoWillInStop / AtMostOnce in their stage-1 form: no will call is ever
-// handed out.
+// A random walk over every stage-1 event, checking after each step the model's
+// TypeOK, NoOrdinaryInEpisode (the state never leaves Legacy, so authority is
+// never revoked), RegimeOnlyRises, and NoWillInStop / AtMostOnce in their
+// stage-1 form (no will call is ever handed out); and, from §13 rather than the
+// model, that the generation never falls, episodes count up by one per loss,
+// and each episode is reported at most once and only after its loss.
 TEST(SessionReducer, RandomWalkKeepsTheObserveInvariants) {
     std::mt19937 rng(985);  // fixed seed: the walk is reproducible
     const adpp::Regime regimes[] = {adpp::REGIME_UNSPECIFIED, adpp::REGIME_LEGACY, adpp::REGIME_OBSERVE,
