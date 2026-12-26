@@ -110,6 +110,32 @@ signal left at zero never appears in the runtime's state.
 ReadSignals request with empty `signal_ids` returns, and the runtime does not
 use it.
 
+### Capability will (provisional)
+
+Capability `will` is controller-loss support, ADPP semantics §13. Its first
+stage is the observe regime: the provider times the silence between the
+runtime's heartbeats and reports it, and revokes and runs nothing. The SDK
+implements it. Set `ProviderMetadata::supports_will` to opt in:
+
+```cpp
+meta.supports_will = true;
+```
+
+Hello then advertises `supports_will = "true"`, and `run_loop` answers
+SetWill and Heartbeat itself from a session reducer (`session.hpp`): an
+observe SetWill starts a silence timer of `heartbeat_timeout_ms`, a silence
+that long makes an episode, and the next Heartbeat's reply reports it once as
+cancelled. SetWill with `REGIME_ENFORCE`, `REGIME_LEGACY` or
+`REGIME_UNSPECIFIED`, or an observe SetWill that carries calls, is refused
+with `CODE_INVALID_ARGUMENT` and changes nothing. List `"will"` under
+`capabilities` in the conformance manifest so the harness runs its will tests.
+
+`supports_will` is `false` by default. Hello then has no `supports_will` key,
+even from `hello_extra`, and SetWill and Heartbeat are answered
+`CODE_UNIMPLEMENTED`, as before. The capability is provisional until
+controller-loss stage 2 (anolishq/anolis#985); the enforce regime is not
+implemented.
+
 ## 2. Hand control to `run_loop`
 
 ```cpp
@@ -132,6 +158,20 @@ and request fields quoted in its own error messages are cut to 64 bytes. An
 optional
 `LifecycleHooks` argument runs code after the handshake (`initialize`), after
 WaitReady and on shutdown.
+
+`run_loop` reads requests on the calling thread and runs them, in arrival
+order, on one device executor thread. Every `ProviderRuntime` method and the
+`initialize` and `on_wait_ready` hooks run on that thread, one at a time, as
+they ran on the loop's single thread before; `on_shutdown` runs on the calling
+thread after the executor has finished. With capability will, the reading thread
+answers SetWill and Heartbeat itself and a timer thread times the silence, so
+a `call` blocked on a device delays neither. At EOF, or on an exit code, the
+loop finishes the requests it has read before it returns. An exception thrown
+from a `ProviderRuntime` method or the `initialize` or `on_wait_ready` hook is
+logged and ends the process with `std::terminate`; `on_shutdown` does not run,
+and `run_loop` does not return. The overload that
+takes a `Clock` lets a test drive the silence timer with `ManualClock`
+(`clock.hpp`).
 
 Write nothing but responses to standard output; logs go to standard error. On
 Windows, put standard input and output in binary mode before the loop.

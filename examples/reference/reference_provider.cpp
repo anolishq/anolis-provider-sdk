@@ -190,6 +190,7 @@ public:
         meta.name = kName;
         meta.version = sdk::kVersion;
         meta.hello_extra["conformance_level"] = "2";  // checked against config/conformance.toml
+        meta.supports_will = true;                    // capability will, listed in config/conformance.toml
         return meta;
     }
 

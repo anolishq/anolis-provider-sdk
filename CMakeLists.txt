@@ -63,8 +63,8 @@ find_package(Threads REQUIRED)
 include(FetchContent)
 FetchContent_Declare(
     anolis_protocol
-    URL https://github.com/anolishq/anolis-protocol/releases/download/v1.10.0/anolis-protocol-1.10.0-source.tar.gz
-    URL_HASH SHA256=77c8baf8b423682e2f1fda771540a24ff0cb0843a3d7540607991f662218419a
+    URL https://github.com/anolishq/anolis-protocol/releases/download/v1.11.0/anolis-protocol-1.11.0-source.tar.gz
+    URL_HASH SHA256=272adb6db61210735a76dcda854a8f4ef77f3739f5b202097450088b3a43ed0d
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 FetchContent_MakeAvailable(anolis_protocol)
@@ -114,6 +114,7 @@ file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/protocol.pb.h" CONTENT
 #include \"anolis/deviceprovider/v1/telemetry.pb.h\"
 #include \"anolis/deviceprovider/v1/types.pb.h\"
 #include \"anolis/deviceprovider/v1/value.pb.h\"
+#include \"anolis/deviceprovider/v1/will.pb.h\"
 " @ONLY)
 
 add_library(anolis::adpp_proto ALIAS adpp_proto)
@@ -137,6 +138,8 @@ add_library(anolis_provider_sdk STATIC
     src/anolis/provider_sdk/handlers.cpp
     src/anolis/provider_sdk/call_validation.cpp
     src/anolis/provider_sdk/runtime.cpp
+    src/anolis/provider_sdk/clock.cpp
+    src/anolis/provider_sdk/session.cpp
     src/anolis/provider_sdk/claims.cpp
     src/anolis/provider_sdk/host_check.cpp
 )

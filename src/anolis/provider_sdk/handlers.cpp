@@ -196,6 +196,13 @@ void handle_hello(const adpp::HelloRequest& request, adpp::Response& response, c
     md["transport"] = "stdio+uint32_le";
     md["max_frame_bytes"] = std::to_string(transport::kMaxFrameBytes);
     md["supports_deadlines"] = "true";  // §8.4, enforced in handle_call
+    // Capability will (semantics §13): only the SDK implements it, so only
+    // ProviderMetadata::supports_will can claim it. Absent means "false".
+    if (meta.supports_will) {
+        md["supports_will"] = "true";
+    } else {
+        md.erase("supports_will");
+    }
 
     set_status_ok(response);
 }

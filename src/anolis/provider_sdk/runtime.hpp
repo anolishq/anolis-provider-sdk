@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "anolis/provider_sdk/clock.hpp"
 #include "anolis/provider_sdk/result.hpp"  // adpp alias, AdapterReadResult/AdapterCallResult, ValueMap
 #include "protocol.pb.h"
 
@@ -30,10 +31,19 @@ struct ProviderMetadata {
     std::string name;                     // e.g. "anolis-provider-sim"
     std::string version;                  // provider version string
     std::string protocol_version = "v1";  // the ADPP protocol version
-    // Extra Hello metadata keys. The SDK sets transport, max_frame_bytes and
-    // supports_deadlines itself, and they cannot be overridden here; it sets
-    // supports_wait_ready to "true", which an entry here replaces.
+    // Extra Hello metadata keys. The SDK sets transport, max_frame_bytes,
+    // supports_deadlines and supports_will itself, and they cannot be
+    // overridden here; it sets supports_wait_ready to "true", which an entry
+    // here replaces.
     std::map<std::string, std::string> hello_extra;
+    // Capability will (semantics §13, provisional), observe regime only. When
+    // true, Hello advertises supports_will="true" and run_loop answers
+    // SetWill and Heartbeat itself: it times heartbeat silence and reports it,
+    // and revokes and runs nothing. When false, the default, the key is
+    // absent and both requests are answered CODE_UNIMPLEMENTED, as before.
+    // A provider that sets it lists "will" in its conformance manifest's
+    // capabilities.
+    bool supports_will = false;
 };
 
 // Startup/readiness snapshot projected into wait_ready/health responses.
@@ -141,12 +151,13 @@ struct LifecycleHooks {
     // (bread probing an unpowered bus) answers Hello at once instead of after
     // it. Normally that first request is WaitReady, and `budget` is its
     // max_wait_ms_hint; for any other request, or a hint of 0, `budget` is 0,
-    // meaning no hint. The hook runs on the loop's thread and blocks the reply,
-    // so a provider SHOULD finish within a non-zero budget and report what it
-    // has.
+    // meaning no hint. The hook runs on the device executor's thread and blocks
+    // the reply, so a provider SHOULD finish within a non-zero budget and
+    // report what it has. SetWill and Heartbeat, which run_loop answers itself
+    // when the provider supports capability will, do not run it.
     std::function<void(std::chrono::milliseconds budget)> initialize = [](std::chrono::milliseconds) {};
-    std::function<void()> on_wait_ready = [] {};  // after a successful wait_ready
-    std::function<void()> on_shutdown = [] {};    // on ANY exit from the loop
+    std::function<void()> on_wait_ready = [] {};  // after a successful wait_ready, on the executor's thread
+    std::function<void()> on_shutdown = [] {};    // on ANY exit from the loop, on its caller's thread
 };
 
 // The generic ADPP serving loop. Reads length-prefixed Request frames from
@@ -159,6 +170,27 @@ struct LifecycleHooks {
 // exit: it is answered with CODE_RESOURCE_EXHAUSTED or CODE_INTERNAL for the
 // same request_id and the loop goes on. (Exit 4, serialize error, is no longer
 // returned.) `hooks.on_shutdown()` fires on every exit.
+//
+// Threads. The calling thread reads frames, and stamps each on arrival with
+// `clock`. Every request goes, in arrival order, to one serial device executor
+// thread, which runs the handlers one at a time; every ProviderRuntime method
+// and the initialize and on_wait_ready hooks run there, so a provider sees one
+// thread as before. The exception is capability will
+// (ProviderMetadata::supports_will): the reading thread answers SetWill and
+// Heartbeat itself, from the session reducer (session.hpp), and a third thread
+// runs the silence timer, so a handler blocked on a device neither stops the
+// timer nor delays a heartbeat's reply. Writes are serialized; ordinary
+// responses keep their arrival order, and a SetWill or Heartbeat reply may
+// overtake them (semantics §4). On EOF or an exit code the loop stops reading,
+// lets the executor finish the requests it has, and then returns. A failed
+// write is seen after the frame being read, or at EOF. An exception from a
+// ProviderRuntime method or the initialize or on_wait_ready hook is logged and
+// ends the process with std::terminate, as an exception escaping the loop did
+// in a provider that does not catch it; on_shutdown does not run. The input
+// stream is untied for the loop (std::cin is tied to std::cout), so the
+// reading thread never flushes the output; the tie is restored on return.
 int run_loop(std::istream& input, std::ostream& output, ProviderRuntime& runtime, const LifecycleHooks& hooks = {});
+int run_loop(std::istream& input, std::ostream& output, ProviderRuntime& runtime, const LifecycleHooks& hooks,
+             const Clock& clock);
 
 }  // namespace anolis::provider_sdk

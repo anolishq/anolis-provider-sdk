@@ -9,6 +9,8 @@ add_executable(provider_sdk_unit_tests
     i2c_test.cpp
     host_check_test.cpp
     i2c_host_checks_test.cpp
+    session_test.cpp
+    will_loop_test.cpp
 )
 
 target_link_libraries(provider_sdk_unit_tests PRIVATE
