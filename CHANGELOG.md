@@ -34,6 +34,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- anolis-protocol build pin 1.10.0 -> 1.11.0 (#103). The schema adds
+  `will.proto` and the `set_will = 17` and `heartbeat = 18` members of the
+  `Request` and `Response` oneofs (capability `will`, semantics §13); the
+  `protocol.pb.h` shim now includes `will.pb.h`. The other `.proto` change is
+  a comment in `call.proto`.
 - `docs/metrics.md`: the transport I/O counter contract no longer describes
   particular providers. Each provider documents its own failure classes and
   counting unit in its repository. The removed bread example was wrong: bread
