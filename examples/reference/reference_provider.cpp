@@ -189,7 +189,6 @@ public:
         sdk::ProviderMetadata meta;
         meta.name = kName;
         meta.version = sdk::kVersion;
-        meta.hello_extra["supports_wait_ready"] = "true";
         meta.hello_extra["conformance_level"] = "2";  // checked against config/conformance.toml
         return meta;
     }

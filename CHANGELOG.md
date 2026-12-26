@@ -40,10 +40,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   counts an intact CRUMBS reply it cannot use as `io_ok` plus `io_rejected`,
   not `io_failed` (anolishq/anolis-provider-bread#240).
 - `DeviceAdapter<HandleT>` is described as optional in its header,
-  `runtime.hpp`, the README and `docs/index.md`. They said sim, ezo and bread
+  `runtime.hpp`, the README, `docs/index.md` and `AGENTS.md`. They said sim, ezo and bread
   dispatch through it with their own handle types; none instantiates it
   (#51).
-- `docs/writing-a-provider.md` no longer tells a provider to add
+- `docs/writing-a-provider.md` and the reference provider no longer add
   `supports_wait_ready` to `hello_extra`: the SDK sets it.
 
 ## [0.7.0] — 2026-11-10

@@ -53,10 +53,10 @@ consume it as **source via FetchContent** — never a prebuilt binary.
   clang-tidy diff gate green: it lints changed headers as standalone files and
   resolves their includes by interpolating a same-directory TU's `-I src` — a
   pure `include/` tree has no co-located TU and breaks that. See #3.)
-- **The device descriptor is `DeviceAdapter<HandleT>` — templated over the
-  provider's session handle** (ezo `EzoHandle`, bread `crumbs::Session`, sim
-  `std::monostate`). Handle acquisition is provider-local and happens before
-  `read_signals`/`call`. The taxonomy (each provider's `enum` + `-Werror=switch`
+- **The optional device descriptor is `DeviceAdapter<HandleT>` — templated over
+  a provider's session handle.** No current provider instantiates it: sim, ezo
+  and bread each keep their own per-type table. Handle acquisition is
+  provider-local and happens before `read_signals`/`call`. The taxonomy (each provider's `enum` + `-Werror=switch`
   `adapter_for`) stays provider-local; the SDK never names a provider's device types.
 
 ## External contribution policy
