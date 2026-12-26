@@ -9,6 +9,10 @@ anolis-provider-ezo are built on it.
 
 - **Protocol plumbing:** the framed standard-input/output transport, the
   request loop, the handshake and lifecycle handlers, and logging.
+- **Controller loss (provisional):** capability `will` in its observe regime,
+  a heartbeat silence timer and its report, behind
+  `ProviderMetadata::supports_will`. See
+  [Writing a provider](./writing-a-provider.md#capability-will-provisional).
 - **Device model:** an optional `DeviceAdapter<HandleT>` descriptor a provider
   can fill in for each device type (no current provider does), the read and call result types, and helpers for
   signal quality and the default signal set.

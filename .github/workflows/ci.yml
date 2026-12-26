@@ -115,7 +115,7 @@ jobs:
           python-version: "3.13"
 
       - name: Pull anolis-protocol[conformance]
-        run: python -m pip install "anolis-protocol[conformance] @ https://github.com/anolishq/anolis-protocol/releases/download/v1.10.0/anolis_protocol-1.10.0-py3-none-any.whl"
+        run: python -m pip install "anolis-protocol[conformance] @ https://github.com/anolishq/anolis-protocol/releases/download/v1.11.0/anolis_protocol-1.11.0-py3-none-any.whl"
 
       # The reference provider under the harness: an SDK change that breaks the
       # protocol fails here, not later in a provider's CI. No failures and no

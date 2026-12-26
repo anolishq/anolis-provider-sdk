@@ -6,6 +6,30 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Capability will, observe regime** (semantics §13, provisional;
+  anolishq/anolis#985, #103). `ProviderMetadata::supports_will`, `false` by
+  default, opts a provider in: Hello advertises `supports_will = "true"`, and
+  `run_loop` answers SetWill and Heartbeat from a pure session reducer
+  (`session.hpp`). An observe SetWill starts a silence timer of
+  `heartbeat_timeout_ms`, counted from the last heartbeat or the last SetWill
+  that began a generation; a silence that long is one episode
+  (`CAUSE_HEARTBEAT_SILENCE`, no outcomes), which the next Heartbeat's reply
+  carries once as `DISPOSITION_CANCELLED`. A repeat of the last generation
+  with the same will is accepted and does not restart the timer. A lower
+  generation, the last generation with a different will, `REGIME_UNSPECIFIED`,
+  `REGIME_LEGACY`, `REGIME_ENFORCE` and an observe SetWill with calls are
+  `CODE_INVALID_ARGUMENT` and change nothing. Nothing is revoked or run. With
+  `supports_will` unset, Hello has no `supports_will` key (a `hello_extra`
+  entry is dropped) and SetWill and Heartbeat are `CODE_UNIMPLEMENTED`, as
+  before.
+- `Clock`, `SystemClock` and `ManualClock` (`clock.hpp`), and a `run_loop`
+  overload that takes a `Clock`, so a test can drive the silence timer.
+- The reference provider sets `supports_will`, and its conformance manifest
+  lists `capabilities = ["will"]` and a `[deadline_probe]`; CI runs the
+  anolis-protocol 1.11.0 harness, will tests included.
+
 ### Fixed
 
 - Hello advertises `supports_wait_ready = "true"` without the provider adding
@@ -33,6 +57,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   now configure the build tree first when it has not been configured.
 
 ### Changed
+
+- `run_loop` reads requests on its caller's thread and runs them in arrival
+  order on one device executor thread, which calls every `ProviderRuntime`
+  method and the `initialize` and `on_wait_ready` hooks; `on_shutdown` runs on
+  the caller's thread after the executor finishes. With capability will the
+  reading thread answers SetWill and Heartbeat and a timer thread times
+  silence, so a handler blocked on a device delays neither. At EOF or on an
+  exit code the loop finishes the requests it has read before returning, so
+  the exit codes and the responses written are unchanged. A failed write, or
+  an exception from a handler, is now seen after the frame being read or at
+  EOF rather than at once; the exception is still rethrown from `run_loop`.
 
 - anolis-protocol build pin 1.10.0 -> 1.11.0 (#103). The schema adds
   `will.proto` and the `set_will = 17` and `heartbeat = 18` members of the

@@ -3,3 +3,11 @@
 provider_name = "anolis-provider-reference"
 has_mock_devices = true
 conformance_level = 2
+capabilities = ["will"]
+
+# The §8.4 expired-deadline probe: set_power changes power, which starts at 0.
+[deadline_probe]
+device = "heater0"
+function = "set_power"
+signal = "power"
+args = { power = 1.0 }
