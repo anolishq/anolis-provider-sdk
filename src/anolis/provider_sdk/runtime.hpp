@@ -3,9 +3,10 @@
 // The provider-runtime seam + the generic ADPP request loop (spine, D.3b).
 //
 // `ProviderRuntime` is the non-templated interface the spine consumes: its
-// `read`/`call` return the NEUTRAL result types (D1), so HandleT +
-// DeviceAdapter<HandleT> + handle acquisition stay inside the provider's
-// implementation (per #53). The spine never names HandleT. `run_loop` owns the
+// `read`/`call` return the NEUTRAL result types (D1), so the provider's hardware
+// handle, its per-type dispatch (its own table, or the optional
+// DeviceAdapter<HandleT>) and handle acquisition stay inside its implementation
+// (per #53). The spine never names HandleT. `run_loop` owns the
 // §3.2 Hello-gate, the request dispatch, and the exit codes; the provider's
 // main() shrinks to: parse CLI -> init -> construct its ProviderRuntime + hooks
 // -> return run_loop(...). A virtual interface (not a template) is right here:
@@ -88,7 +89,8 @@ struct ProviderHealthExtra {
 };
 
 // The seam the generic handlers + run_loop consume. The provider implements it;
-// read/call internally acquire the HandleT and dispatch through DeviceAdapter<HandleT>.
+// read/call acquire whatever hardware handle the provider needs and dispatch to
+// its per-type code.
 class ProviderRuntime {
 public:
     virtual ~ProviderRuntime() = default;

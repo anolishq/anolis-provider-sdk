@@ -9,8 +9,8 @@ anolis-provider-ezo are built on it.
 
 - **Protocol plumbing:** the framed standard-input/output transport, the
   request loop, the handshake and lifecycle handlers, and logging.
-- **Device model:** the `DeviceAdapter<HandleT>` descriptor a provider fills in
-  for each device type, the read and call result types, and helpers for
+- **Device model:** an optional `DeviceAdapter<HandleT>` descriptor a provider
+  can fill in for each device type (no current provider does), the read and call result types, and helpers for
   signal quality and the default signal set.
 - **Configuration:** declare a provider's config once and get the
   `--config-schema` output, `--check-config` validation and typed parsing from

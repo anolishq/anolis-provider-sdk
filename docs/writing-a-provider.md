@@ -72,14 +72,14 @@ provider's hardware session type.
 
 ### Advertise WaitReady
 
-The SDK's Hello response carries `transport`, `max_frame_bytes` and
-`supports_deadlines`. The
+The SDK's Hello response carries `transport`, `max_frame_bytes`,
+`supports_deadlines` and `supports_wait_ready`, the keys the
 [framed-stdio profile](https://github.com/anolishq/anolis-protocol/blob/main/docs/profiles/framed-stdio-v1.md)
-also requires `supports_wait_ready`, so add it through
-`ProviderMetadata::hello_extra`. The runtime sends WaitReady only when it is
-`"true"`. A provider that advertises it reports `init_time_ms` in the WaitReady
-diagnostics through `ReadinessReport::extra_diagnostics`; the conformance
-harness checks for it.
+requires. `supports_wait_ready` is `"true"`, since the SDK always serves
+WaitReady; a `ProviderMetadata::hello_extra` entry replaces it. The runtime
+sends WaitReady only when it is `"true"`. A provider that advertises it reports
+`init_time_ms` in the WaitReady diagnostics through
+`ReadinessReport::extra_diagnostics`; the conformance harness checks for it.
 
 ```cpp
 namespace sdk = anolis::provider_sdk;
@@ -88,7 +88,6 @@ sdk::ProviderMetadata MyProviderRuntime::metadata() const {
     sdk::ProviderMetadata meta;
     meta.name = "my-provider";
     meta.version = "0.1.0";
-    meta.hello_extra["supports_wait_ready"] = "true";
     return meta;
 }
 
