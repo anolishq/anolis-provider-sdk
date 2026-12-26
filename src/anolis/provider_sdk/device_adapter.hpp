@@ -3,21 +3,24 @@
 // DeviceAdapter<HandleT> — the header-only device descriptor templated over the
 // provider's hardware-session handle (D3 / anolis-protocol#53).
 //
-// `HandleT` is a plain template type parameter (not type-erasure): each provider
-// keeps its real session type with zero virtual indirection —
-//   bread: HandleT = crumbs::Session    ezo: HandleT = EzoHandle    sim: HandleT = std::monostate
-// The handle is acquired provider-locally BEFORE read/call run (ezo binds inside
-// its bus executor; bread passes the runtime session; sim passes monostate{}).
+// Optional: no current provider instantiates it. sim, ezo and bread each keep
+// their own per-type descriptor table and dispatch through it inside their
+// ProviderRuntime::read/call.
+//
+// `HandleT` is a plain template type parameter (not type-erasure), so a provider
+// keeps its real session type with zero virtual indirection (for example a bus
+// session, or std::monostate when there is none). The provider acquires the
+// handle BEFORE read/call run.
 //
 // `read_signals` and `call` are the REQUIRED common core, both returning neutral
 // results (result.hpp). `get_capabilities` / `get_device_info` are OPTIONAL
-// (nullable): null when the provider computes them in core / on a device record
-// (ezo, bread), set when the provider owns them on the descriptor (sim).
+// (nullable): null when the provider computes them elsewhere, set when it owns
+// them on the descriptor.
 //
-// The descriptor instances stay file-static PODs of function pointers — exactly
-// the providers' current shape, just templated. The per-provider taxonomy
-// (`enum class <P>DeviceType` + `-Werror=switch` `adapter_for`) stays provider-
-// local; the SDK never names a provider's device types.
+// Descriptor instances are meant to be file-static PODs of function pointers.
+// The per-provider taxonomy (`enum class <P>DeviceType` + `-Werror=switch`
+// `adapter_for`) stays provider-local; the SDK never names a provider's device
+// types.
 
 #include <cstdint>
 #include <string>
@@ -37,8 +40,8 @@ struct DeviceAdapter {
     AdapterCallResult (*call)(HandleT& handle, const DeviceSpec& device, uint32_t function_id,
                               const ValueMap& args) = nullptr;
 
-    // OPTIONAL (nullable) — null when the provider computes these in core / on the
-    // device record (ezo, bread); set when it owns them on the descriptor (sim).
+    // OPTIONAL (nullable) — null when the provider computes these elsewhere; set
+    // when it owns them on the descriptor.
     adpp::CapabilitySet (*get_capabilities)() = nullptr;
     adpp::Device (*get_device_info)(const DeviceSpec& device) = nullptr;
 };

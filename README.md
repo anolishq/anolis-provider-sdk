@@ -19,8 +19,9 @@ share, so a new provider is "implement the device seam, get the protocol for fre
 - **The spine** — framed-stdio transport (`uint32_le` length-prefixed protobuf),
   the request dispatch / run-loop, the lifecycle/handshake handler skeleton, the
   config-validation toolkit, and structured logging.
-- **The device-model framework** — the header-only `DeviceAdapter<HandleT>`
-  descriptor (templated over the provider's hardware-session handle), the neutral
+- **The device-model framework** — the optional header-only
+  `DeviceAdapter<HandleT>` descriptor (templated over the provider's
+  hardware-session handle; no current provider instantiates it), the neutral
   `AdapterReadResult` / `AdapterCallResult` result types, the `quality_from`
   staleness helper, and `default_ids_from` for the §7.2 default signal set.
 - **The proto re-export** — the SDK is the single declarant of the
