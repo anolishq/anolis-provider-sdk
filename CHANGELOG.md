@@ -13,9 +13,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   wrote it into its build directory, so a provider that included it gets
   `fatal error: protocol.pb.h: No such file or directory`. Include the split
   headers whose messages and enums each file names instead. bread, ezo and
-  sim already do (anolishq/.github#205). The SDK's own files now include
-  only what they use; `claims.hpp` gains the `types.pb.h` include it had
-  taken from the compatibility header.
+  sim already do (anolishq/.github#205). Each SDK file that included it now
+  includes the split headers it names, as do `claims.hpp`, the reference
+  provider example and two tests that had taken them from it indirectly.
 
 ## [0.9.0] — 2026-12-27
 

@@ -18,6 +18,7 @@
 #include <system_error>
 #include <vector>
 
+#include "anolis/deviceprovider/v1/types.pb.h"
 #include "anolis/provider_sdk/claims.hpp"
 #include "anolis/provider_sdk/i2c/claims.hpp"
 

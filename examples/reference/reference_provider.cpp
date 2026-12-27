@@ -23,6 +23,8 @@
 #include <utility>
 #include <vector>
 
+#include "anolis/deviceprovider/v1/status.pb.h"
+#include "anolis/deviceprovider/v1/types.pb.h"
 #include "anolis/provider_sdk/config.hpp"
 #include "anolis/provider_sdk/config_validate.hpp"
 #include "anolis/provider_sdk/host_check.hpp"
