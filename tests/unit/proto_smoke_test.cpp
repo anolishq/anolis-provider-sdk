@@ -2,11 +2,13 @@
 
 #include <string>
 
+#include "anolis/deviceprovider/v1/envelope.pb.h"
+#include "anolis/deviceprovider/v1/handshake.pb.h"
+#include "anolis/deviceprovider/v1/status.pb.h"
 #include "anolis/provider_sdk/version.hpp"
-#include "protocol.pb.h"
 
 // Scaffold acceptance smoke test (anolis-protocol#52): proves the SDK builds,
-// links, the ADPP proto re-export (anolis::adpp_proto + the protocol.pb.h shim)
+// links, the ADPP proto re-export (anolis::adpp_proto and its split headers)
 // is wired, and the generated version header resolves. The spine/device-model
 // API is lifted in later Phase-D steps; this exercises only the scaffold.
 

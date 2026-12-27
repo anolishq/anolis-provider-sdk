@@ -22,8 +22,10 @@
 #include <cstdint>
 #include <string>
 
+#include "anolis/deviceprovider/v1/telemetry.pb.h"
+#include "anolis/deviceprovider/v1/types.pb.h"
+#include "anolis/deviceprovider/v1/value.pb.h"
 #include "anolis/provider_sdk/result.hpp"  // adpp alias + ValueMap
-#include "protocol.pb.h"
 
 namespace anolis::provider_sdk {
 

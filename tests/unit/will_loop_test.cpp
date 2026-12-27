@@ -16,10 +16,13 @@
 #include <thread>
 #include <vector>
 
+#include "anolis/deviceprovider/v1/envelope.pb.h"
+#include "anolis/deviceprovider/v1/status.pb.h"
+#include "anolis/deviceprovider/v1/types.pb.h"
+#include "anolis/deviceprovider/v1/will.pb.h"
 #include "anolis/provider_sdk/clock.hpp"
 #include "anolis/provider_sdk/runtime.hpp"
 #include "anolis/provider_sdk/transport.hpp"
-#include "protocol.pb.h"
 
 // run_loop with capability will (semantics §13), stage 1: the reading thread
 // answers SetWill and Heartbeat, a timer thread times silence, and one serial

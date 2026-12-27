@@ -8,10 +8,14 @@
 #include <string>
 #include <vector>
 
+#include "anolis/deviceprovider/v1/call.pb.h"
+#include "anolis/deviceprovider/v1/envelope.pb.h"
+#include "anolis/deviceprovider/v1/status.pb.h"
+#include "anolis/deviceprovider/v1/types.pb.h"
+#include "anolis/deviceprovider/v1/value.pb.h"
 #include "anolis/provider_sdk/handlers.hpp"
 #include "anolis/provider_sdk/runtime.hpp"
 #include "anolis/provider_sdk/values.hpp"
-#include "protocol.pb.h"
 
 // §8.3 call-argument validation: the rules one by one, and through handle_call
 // with a runtime whose call would accept anything.

@@ -59,7 +59,7 @@ find_package(Threads REQUIRED)
 # The SDK is the SINGLE declarant of the anolis-protocol pin + the protobuf/vcpkg
 # baseline for the fleet. Providers stop pinning the proto once they consume the
 # SDK; they link anolis::adpp_proto instead. (Block lifted from the providers'
-# byte-identical proto setup so the generated layout + protocol.pb.h shim match.)
+# byte-identical proto setup so the generated layout matches.)
 include(FetchContent)
 FetchContent_Declare(
     anolis_protocol
@@ -98,24 +98,6 @@ protobuf_generate(
     IMPORT_DIRS "${ADPP_PROTO_IMPORT_ROOT}"
     PROTOC_OUT_DIR "${CMAKE_CURRENT_BINARY_DIR}"
 )
-
-# Compatibility shim: keep existing includes of "protocol.pb.h" working after proto split.
-# file(CONFIGURE) leaves the file (and its mtime) alone when the content is
-# unchanged, so a reconfigure does not rebuild every TU that includes it.
-file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/protocol.pb.h" CONTENT
-"#pragma once
-#include \"anolis/deviceprovider/v1/call.pb.h\"
-#include \"anolis/deviceprovider/v1/envelope.pb.h\"
-#include \"anolis/deviceprovider/v1/handshake.pb.h\"
-#include \"anolis/deviceprovider/v1/health.pb.h\"
-#include \"anolis/deviceprovider/v1/inventory.pb.h\"
-#include \"anolis/deviceprovider/v1/readiness.pb.h\"
-#include \"anolis/deviceprovider/v1/status.pb.h\"
-#include \"anolis/deviceprovider/v1/telemetry.pb.h\"
-#include \"anolis/deviceprovider/v1/types.pb.h\"
-#include \"anolis/deviceprovider/v1/value.pb.h\"
-#include \"anolis/deviceprovider/v1/will.pb.h\"
-" @ONLY)
 
 add_library(anolis::adpp_proto ALIAS adpp_proto)
 

@@ -6,6 +6,8 @@
 #include <variant>
 #include <vector>
 
+#include "anolis/deviceprovider/v1/status.pb.h"
+#include "anolis/deviceprovider/v1/types.pb.h"
 #include "anolis/provider_sdk/device_adapter.hpp"
 #include "anolis/provider_sdk/device_spec.hpp"
 #include "anolis/provider_sdk/quality.hpp"

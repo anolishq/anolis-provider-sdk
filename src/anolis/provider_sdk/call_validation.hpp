@@ -15,8 +15,9 @@
 #include <optional>
 #include <string>
 
+#include "anolis/deviceprovider/v1/status.pb.h"
+#include "anolis/deviceprovider/v1/types.pb.h"
 #include "anolis/provider_sdk/result.hpp"  // adpp alias, ValueMap
-#include "protocol.pb.h"
 
 namespace anolis::provider_sdk {
 

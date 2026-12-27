@@ -11,9 +11,15 @@
 
 #include <string>
 
+#include "anolis/deviceprovider/v1/call.pb.h"
+#include "anolis/deviceprovider/v1/envelope.pb.h"
+#include "anolis/deviceprovider/v1/handshake.pb.h"
+#include "anolis/deviceprovider/v1/health.pb.h"
+#include "anolis/deviceprovider/v1/inventory.pb.h"
+#include "anolis/deviceprovider/v1/readiness.pb.h"
+#include "anolis/deviceprovider/v1/telemetry.pb.h"
 #include "anolis/provider_sdk/result.hpp"  // adpp alias
 #include "anolis/provider_sdk/runtime.hpp"
-#include "protocol.pb.h"
 
 namespace anolis::provider_sdk::handlers {
 
