@@ -15,7 +15,9 @@
 #include <utility>
 #include <vector>
 
-#include "protocol.pb.h"
+#include "anolis/deviceprovider/v1/status.pb.h"
+#include "anolis/deviceprovider/v1/telemetry.pb.h"
+#include "anolis/deviceprovider/v1/value.pb.h"
 
 namespace anolis::provider_sdk {
 

@@ -8,8 +8,9 @@
 #include <set>
 #include <string>
 
+#include "anolis/deviceprovider/v1/status.pb.h"
+#include "anolis/deviceprovider/v1/will.pb.h"
 #include "anolis/provider_sdk/clock.hpp"
-#include "protocol.pb.h"
 
 // The session reducer (capability will, semantics §13), stage 1: the observe
 // regime. Where the controller-loss model (anolis tools/controller-loss,

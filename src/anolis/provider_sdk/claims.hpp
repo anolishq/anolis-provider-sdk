@@ -11,6 +11,7 @@
 
 #include <string_view>
 
+#include "anolis/deviceprovider/v1/types.pb.h"
 #include "anolis/provider_sdk/result.hpp"  // adpp alias
 
 namespace anolis::provider_sdk {

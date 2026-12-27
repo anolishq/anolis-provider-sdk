@@ -38,8 +38,8 @@ consume it as **source via FetchContent** — never a prebuilt binary.
 
 - **The SDK is the single declarant of the `anolis-protocol` proto pin + the
   protobuf/vcpkg baseline for the fleet.** The proto is re-exported as the
-  `adpp_proto` OBJECT target (alias `anolis::adpp_proto`) + the `protocol.pb.h`
-  shim. When a provider migrates onto the SDK it **deletes its own proto block**
+  `adpp_proto` OBJECT target (alias `anolis::adpp_proto`); include the split
+  `anolis/deviceprovider/v1/*.pb.h` headers a file uses. When a provider migrates onto the SDK it **deletes its own proto block**
   in the same commit it links `anolis::provider_sdk` — two `add_library(adpp_proto …)`
   in one FetchContent tree, or divergent pins, is a hard error / silent skew.
 - **Consumed as source/FetchContent, never prebuilt.** TSAN / `x64-linux-static`

@@ -10,10 +10,18 @@
 #include <thread>
 #include <vector>
 
+#include "anolis/deviceprovider/v1/call.pb.h"
+#include "anolis/deviceprovider/v1/envelope.pb.h"
+#include "anolis/deviceprovider/v1/handshake.pb.h"
+#include "anolis/deviceprovider/v1/health.pb.h"
+#include "anolis/deviceprovider/v1/inventory.pb.h"
+#include "anolis/deviceprovider/v1/status.pb.h"
+#include "anolis/deviceprovider/v1/telemetry.pb.h"
+#include "anolis/deviceprovider/v1/types.pb.h"
+#include "anolis/deviceprovider/v1/value.pb.h"
 #include "anolis/provider_sdk/handlers.hpp"
 #include "anolis/provider_sdk/runtime.hpp"
 #include "anolis/provider_sdk/values.hpp"
-#include "protocol.pb.h"
 
 // D.3c device-model handler tests: list/describe/read/call/get_health policy
 // (§7.2 default-set passthrough, §7.4 unknown-signal NOT_FOUND, §7.3 staleness,

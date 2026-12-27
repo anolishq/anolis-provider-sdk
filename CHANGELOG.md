@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the `protocol.pb.h` compatibility header is gone. It only
+  included the split `anolis/deviceprovider/v1/*.pb.h` headers, and the SDK
+  wrote it into its build directory, so a provider that included it gets
+  `fatal error: protocol.pb.h: No such file or directory`. Include the split
+  headers whose messages and enums each file names instead. bread, ezo and
+  sim already do (anolishq/.github#205). The SDK's own files now include
+  only what they use; `claims.hpp` gains the `types.pb.h` include it had
+  taken from the compatibility header.
+
 ## [0.9.0] — 2026-12-27
 
 ### Added

@@ -26,9 +26,9 @@
 #include <string>
 #include <vector>
 
+#include "anolis/deviceprovider/v1/types.pb.h"
 #include "anolis/provider_sdk/device_spec.hpp"
 #include "anolis/provider_sdk/result.hpp"  // adpp alias, AdapterReadResult/AdapterCallResult, ValueMap
-#include "protocol.pb.h"
 
 namespace anolis::provider_sdk {
 

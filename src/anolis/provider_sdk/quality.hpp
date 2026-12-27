@@ -7,8 +7,8 @@
 
 #include <cstdint>
 
+#include "anolis/deviceprovider/v1/telemetry.pb.h"
 #include "anolis/provider_sdk/result.hpp"  // adpp alias
-#include "protocol.pb.h"
 
 namespace anolis::provider_sdk {
 

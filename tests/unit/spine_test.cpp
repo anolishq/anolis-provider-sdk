@@ -10,10 +10,14 @@
 #include <utility>
 #include <vector>
 
+#include "anolis/deviceprovider/v1/envelope.pb.h"
+#include "anolis/deviceprovider/v1/handshake.pb.h"
+#include "anolis/deviceprovider/v1/inventory.pb.h"
+#include "anolis/deviceprovider/v1/status.pb.h"
+#include "anolis/deviceprovider/v1/types.pb.h"
 #include "anolis/provider_sdk/handlers.hpp"
 #include "anolis/provider_sdk/runtime.hpp"
 #include "anolis/provider_sdk/transport.hpp"
-#include "protocol.pb.h"
 
 // D.3b spine tests: the run-loop (§3.2 Hello-gate, dispatch, exit codes, hooks)
 // and the handshake/lifecycle handlers, driven through a mock ProviderRuntime.
