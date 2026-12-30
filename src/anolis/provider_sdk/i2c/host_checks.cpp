@@ -110,8 +110,14 @@ std::optional<uint32_t> read_cell(const std::string& path) {
 // 500000 / delay_us is the fastest the bus can run. How much slower it runs
 // depends on the host, so a limit above the maximum proves nothing.
 Requirement check_gpio_clock(const std::string& adapter, uint32_t max_hz, uint32_t delay_us) {
+    if (delay_us == 0) {
+        return requirement(kClock, Status::Unknown,
+                           adapter + " is an i2c-gpio bus with no delay set, so its driver chooses the clock");
+    }
+    // Rounded up, so that a rate shown as the maximum is within it.
     const std::string delay = adapter + " is an i2c-gpio bus with a delay of " + std::to_string(delay_us) +
-                              " us, which runs at " + std::to_string(500000U / delay_us) + " Hz at most";
+                              " us, which runs at " + std::to_string((uint64_t{500000} + delay_us - 1) / delay_us) +
+                              " Hz at most";
     if (uint64_t{max_hz} * delay_us >= 500000U) {
         return requirement(kClock, Status::Met,
                            delay + ", within this config's maximum of " + std::to_string(max_hz) + " Hz");
@@ -126,12 +132,13 @@ Requirement check_gpio_clock(const std::string& adapter, uint32_t max_hz, uint32
 
 Requirement check_clock(const std::string& adapter, uint32_t max_hz, const std::string& sysfs_root) {
     const std::string node = sysfs_root + "/class/i2c-dev/" + adapter + "/device/of_node/";
+    // First, since the i2c-gpio driver does not read clock-frequency.
+    if (const auto delay_us = read_cell(node + "i2c-gpio,delay-us")) {
+        return check_gpio_clock(adapter, max_hz, *delay_us);
+    }
     const std::string path = node + "clock-frequency";
     const auto clock = read_cell(path);
     if (!clock) {
-        if (const auto delay_us = read_cell(node + "i2c-gpio,delay-us"); delay_us && *delay_us > 0) {
-            return check_gpio_clock(adapter, max_hz, *delay_us);
-        }
         return requirement(kClock, Status::Unknown,
                            "the platform does not expose " + adapter + "'s bus clock (no " + path + ")");
     }
