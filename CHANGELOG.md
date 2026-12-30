@@ -17,6 +17,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   includes the split headers it names, as do `claims.hpp`, the reference
   provider example and two tests that had taken them from it indirectly.
 
+### Fixed
+
+- `i2c.bus_clock` was always `unknown` on a bus driven by `i2c-gpio`, so a
+  provider's `max_bus_hz` checked nothing there (#118). Such a bus has no
+  `clock-frequency`. The check now looks for its `i2c-gpio,delay-us` first,
+  which gives the fastest the bus can run, and is `met` when that is within the
+  maximum. Otherwise it is still `unknown`, since the bus runs slower than that
+  by an amount that depends on the host, and the detail names the delay that
+  would make sure of it.
+
 ## [0.9.0] — 2026-12-27
 
 ### Added

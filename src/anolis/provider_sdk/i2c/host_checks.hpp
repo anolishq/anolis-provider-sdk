@@ -13,7 +13,11 @@
 // - `i2c.bus_clock`   — only with a maximum: the adapter's configured
 //   `clock-frequency` from the device tree is at most that maximum. `unknown`
 //   where the platform does not expose it. The configured rate is a ceiling:
-//   a platform that scales the bus's source clock may run it slower.
+//   a platform that scales the bus's source clock may run it slower. An
+//   i2c-gpio bus has a delay instead, `i2c-gpio,delay-us`, which also gives a
+//   ceiling: `met` when that is at most the maximum, else `unknown`, because
+//   such a bus runs slower than its ceiling by an amount that depends on the
+//   host.
 //
 // When the node is missing the dependent checks are `unknown`, so the same ids
 // are reported on every run.
