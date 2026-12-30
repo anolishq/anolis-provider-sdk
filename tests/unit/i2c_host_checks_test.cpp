@@ -50,12 +50,16 @@ protected:
         }
     }
 
-    void write_clock(uint32_t hz) {
+    void write_clock(uint32_t hz) { write_cell("clock-frequency", hz); }
+    void write_gpio_delay(uint32_t us) { write_cell("i2c-gpio,delay-us", us); }
+
+    // As the device tree stores it: one big-endian cell.
+    void write_cell(const std::string& property, uint32_t value) {
         const fs::path dir = root_ / "sys" / "class" / "i2c-dev" / "i2c-1" / "device" / "of_node";
         fs::create_directories(dir);
-        std::ofstream out(dir / "clock-frequency", std::ios::binary);
-        const char be[4] = {static_cast<char>(hz >> 24U), static_cast<char>(hz >> 16U), static_cast<char>(hz >> 8U),
-                            static_cast<char>(hz)};
+        std::ofstream out(dir / property, std::ios::binary);
+        const char be[4] = {static_cast<char>(value >> 24U), static_cast<char>(value >> 16U),
+                            static_cast<char>(value >> 8U), static_cast<char>(value)};
         out.write(be, 4);
     }
 
@@ -134,6 +138,56 @@ TEST_F(I2cHostChecks, ClockAboveTheMaximumIsUnmet) {
 TEST_F(I2cHostChecks, ClockNotExposedIsUnknown) {
     options_.max_bus_hz = 50000;
     EXPECT_EQ(find(check_host(bus_, options_), "i2c.bus_clock").status, hc::Status::Unknown);
+}
+
+// An i2c-gpio bus has a delay for half a clock cycle, and no clock-frequency (#118).
+TEST_F(I2cHostChecks, AGpioBusWhoseDelayKeepsItWithinTheMaximumIsMet) {
+    write_gpio_delay(10);
+    options_.max_bus_hz = 50000;
+    const auto clock = find(check_host(bus_, options_), "i2c.bus_clock");
+    EXPECT_EQ(clock.status, hc::Status::Met) << clock.detail;
+    EXPECT_NE(clock.detail.find("50000 Hz at most"), std::string::npos) << clock.detail;
+}
+
+// It runs slower than the delay allows by an amount that depends on the host: on
+// a Pi, 2 us is documented as about 100 kHz. So this must not fail the check,
+// which would keep the provider from being ready.
+TEST_F(I2cHostChecks, AGpioBusThatCouldExceedTheMaximumIsUnknown) {
+    write_gpio_delay(2);
+    options_.max_bus_hz = 100000;
+    const auto reqs = check_host(bus_, options_);
+    const auto clock = find(reqs, "i2c.bus_clock");
+    EXPECT_EQ(clock.status, hc::Status::Unknown) << clock.detail;
+    EXPECT_NE(clock.detail.find("250000 Hz at most"), std::string::npos) << clock.detail;
+    EXPECT_NE(clock.detail.find("A delay of 5 us or more"), std::string::npos) << clock.detail;
+    EXPECT_EQ(hc::exit_code(reqs), 0);
+}
+
+// 3 us is 166666.7 Hz at most, which is over a maximum of 166666.
+TEST_F(I2cHostChecks, AGpioBusJustOverTheMaximumIsUnknown) {
+    write_gpio_delay(3);
+    options_.max_bus_hz = 166666;
+    auto clock = find(check_host(bus_, options_), "i2c.bus_clock");
+    EXPECT_EQ(clock.status, hc::Status::Unknown) << clock.detail;
+    EXPECT_NE(clock.detail.find("A delay of 4 us or more"), std::string::npos) << clock.detail;
+    options_.max_bus_hz = 166667;
+    clock = find(check_host(bus_, options_), "i2c.bus_clock");
+    EXPECT_EQ(clock.status, hc::Status::Met) << clock.detail;
+}
+
+TEST_F(I2cHostChecks, AGpioDelayOfZeroOrAShortFileIsUnknown) {
+    options_.max_bus_hz = 50000;
+    write_gpio_delay(0);  // the driver then uses its own default
+    EXPECT_EQ(find(check_host(bus_, options_), "i2c.bus_clock").status, hc::Status::Unknown);
+    std::ofstream(root_ / "sys" / "class" / "i2c-dev" / "i2c-1" / "device" / "of_node" / "i2c-gpio,delay-us") << "ab";
+    EXPECT_EQ(find(check_host(bus_, options_), "i2c.bus_clock").status, hc::Status::Unknown);
+}
+
+TEST_F(I2cHostChecks, ClockFrequencyWinsOverAGpioDelay) {
+    write_clock(100000);
+    write_gpio_delay(10);
+    options_.max_bus_hz = 50000;
+    EXPECT_EQ(find(check_host(bus_, options_), "i2c.bus_clock").status, hc::Status::Unmet);
 }
 
 TEST_F(I2cHostChecks, ClockOnAPathWithNoAdapterNameIsUnknown) {

@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <optional>
 #include <utility>
 
 #if defined(__linux__)
@@ -95,16 +96,46 @@ Requirement check_access(const std::string& bus_path, const struct stat& st) {
                        "check that the I2C adapter behind " + bus_path + " has its driver loaded");
 }
 
-Requirement check_clock(const std::string& adapter, uint32_t max_hz, const std::string& sysfs_root) {
-    const std::string path = sysfs_root + "/class/i2c-dev/" + adapter + "/device/of_node/clock-frequency";
+// One device-tree cell, which is big-endian; empty when the file is missing or short.
+std::optional<uint32_t> read_cell(const std::string& path) {
     std::ifstream file(path, std::ios::binary);
     std::array<unsigned char, 4> raw{};
     if (!file.read(reinterpret_cast<char*>(raw.data()), raw.size())) {
+        return std::nullopt;
+    }
+    return (uint32_t{raw[0]} << 24U) | (uint32_t{raw[1]} << 16U) | (uint32_t{raw[2]} << 8U) | raw[3];
+}
+
+// The kernel's i2c-gpio driver waits this delay for half of each clock cycle, so
+// 500000 / delay_us is the fastest the bus can run. How much slower it runs
+// depends on the host, so a limit above the maximum proves nothing.
+Requirement check_gpio_clock(const std::string& adapter, uint32_t max_hz, uint32_t delay_us) {
+    const std::string delay = adapter + " is an i2c-gpio bus with a delay of " + std::to_string(delay_us) +
+                              " us, which runs at " + std::to_string(500000U / delay_us) + " Hz at most";
+    if (uint64_t{max_hz} * delay_us >= 500000U) {
+        return requirement(kClock, Status::Met,
+                           delay + ", within this config's maximum of " + std::to_string(max_hz) + " Hz");
+    }
+    std::string detail = delay + "; whether it stays within this config's maximum of " + std::to_string(max_hz) +
+                         " Hz depends on the host";
+    if (max_hz > 0) {
+        detail += ". A delay of " + std::to_string((500000U + max_hz - 1) / max_hz) + " us or more makes sure of it";
+    }
+    return requirement(kClock, Status::Unknown, detail);
+}
+
+Requirement check_clock(const std::string& adapter, uint32_t max_hz, const std::string& sysfs_root) {
+    const std::string node = sysfs_root + "/class/i2c-dev/" + adapter + "/device/of_node/";
+    const std::string path = node + "clock-frequency";
+    const auto clock = read_cell(path);
+    if (!clock) {
+        if (const auto delay_us = read_cell(node + "i2c-gpio,delay-us"); delay_us && *delay_us > 0) {
+            return check_gpio_clock(adapter, max_hz, *delay_us);
+        }
         return requirement(kClock, Status::Unknown,
                            "the platform does not expose " + adapter + "'s bus clock (no " + path + ")");
     }
-    // Device-tree cells are big-endian.
-    const uint32_t hz = (uint32_t{raw[0]} << 24U) | (uint32_t{raw[1]} << 16U) | (uint32_t{raw[2]} << 8U) | raw[3];
+    const uint32_t hz = *clock;
     if (hz > max_hz) {
         return requirement(
             kClock, Status::Unmet,
